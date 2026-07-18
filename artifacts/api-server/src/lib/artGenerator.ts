@@ -797,7 +797,7 @@ function renderSolarSystem(rand: Rand, palette: Palette, parts: string[], traits
   // here the camera follows the Sun and the stars scroll in a seamless loop:
   // one band of stars is drawn twice (offset by SIZE) and translated by
   // exactly one band width per cycle.
-  const starCount = 420 + Math.floor(rand() * 180);
+  const starCount = 900 + Math.floor(rand() * 300);
   const DRIFT_PERIOD = 26; // seconds per star-band cycle
   const starBand: string[] = [];
   for (let i = 0; i < starCount; i++) {
@@ -851,17 +851,17 @@ function renderSolarSystem(rand: Rand, palette: Palette, parts: string[], traits
       `<g transform="translate(${(dist * SCALE).toFixed(1)} 0)">`,
       `<circle r="${radius}" fill="${color}" opacity="0.95"/>`,
     );
-    // Long fading trail (v3.3): dots placed at trailing angles inside the
-    // rotating frame sweep along the orbit behind the planet like a comet
-    // tail — the vector-native equivalent of the source's position-history
-    // corkscrew trails.
-    const TRAIL_DOTS = 16;
-    const trailSweep = 34; // degrees of orbit covered by the trail
+    // Long helix trail (v3.4): the source keeps a 220-point position history
+    // fading up to 0.75 alpha, giving each planet a long comet-like helix arc.
+    // Vector-native equivalent: many trailing dots swept far behind the
+    // planet inside its rotating frame, fading and shrinking with distance.
+    const TRAIL_DOTS = 44;
+    const trailSweep = 110; // degrees of orbit covered by the long helix trail
     parts.push(`</g>`); // leave the translate group; trail dots use their own rotations
     for (let t = 1; t <= TRAIL_DOTS; t++) {
       const off = (t / TRAIL_DOTS) * trailSweep;
-      const alpha = (1 - t / TRAIL_DOTS) * 0.55;
-      const r = radius * (0.85 - (t / TRAIL_DOTS) * 0.55);
+      const alpha = (1 - t / TRAIL_DOTS) * 0.75;
+      const r = radius * (0.85 - (t / TRAIL_DOTS) * 0.6);
       parts.push(
         `<circle transform="rotate(${(-off).toFixed(1)}) translate(${(dist * SCALE).toFixed(1)} 0)" r="${r.toFixed(2)}" fill="${color}" opacity="${alpha.toFixed(2)}"/>`,
       );
@@ -886,6 +886,7 @@ function renderSolarSystem(rand: Rand, palette: Palette, parts: string[], traits
     { traitType: "Bodies", value: "Sun + 9 Planets (incl. Pluto)" },
     { traitType: "Orbital Mechanics", value: "Kepler's Third Law" },
     { traitType: "Motion", value: "Helical Zoom" },
+    { traitType: "Trail", value: "Long Helix" },
     { traitType: "Star Count", value: String(starCount) },
   );
 }
