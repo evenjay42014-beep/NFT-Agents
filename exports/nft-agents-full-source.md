@@ -1,4 +1,4 @@
-# NFT Agents Studio — Full Source Code (July 18, 2026)
+# NFT Agents Studio — Full Source Code (July 18, 2026 — includes style/category toggles, viral mode, royalties)
 
 
 ---
@@ -1543,6 +1543,19 @@ export async function uploadToIpfs(
 }
 
 /** ERC-721 metadata JSON matching create_metadata in the original script */
+// Royalty settings baked into every NFT's metadata. Percentage is expressed in
+// basis points (500 = 5%), the format marketplaces expect. The recipient wallet
+// is optional — set ROYALTY_RECIPIENT (a public 0x... address) to enable payouts
+// without code changes.
+const rawBps = Number(process.env.ROYALTY_BPS ?? 500);
+const ROYALTY_BPS = Number.isFinite(rawBps) ? Math.min(Math.max(Math.round(rawBps), 0), 10_000) : 500;
+const rawRecipient = process.env.ROYALTY_RECIPIENT?.trim() || null;
+const ROYALTY_RECIPIENT = rawRecipient && /^0x[0-9a-fA-F]{40}$/.test(rawRecipient) ? rawRecipient : null;
+
+export function royaltyInfo(): { bps: number; recipient: string | null } {
+  return { bps: ROYALTY_BPS, recipient: ROYALTY_RECIPIENT };
+}
+
 export function buildErc721Metadata(opts: {
   name: string;
   description: string;
@@ -1554,6 +1567,9 @@ export function buildErc721Metadata(opts: {
     description: opts.description,
     image: opts.imageIpfs,
     attributes: opts.traits,
+    // OpenSea-style royalty fields; fee_recipient included once configured.
+    seller_fee_basis_points: ROYALTY_BPS,
+    ...(ROYALTY_RECIPIENT ? { fee_recipient: ROYALTY_RECIPIENT } : {}),
   };
 }
 
@@ -1606,6 +1622,21 @@ const REPLICATE_API = "https://api.replicate.com/v1";
 const MODEL_PATH = "black-forest-labs/flux-schnell";
 const SIZE = 1000;
 
+// Mirrors the source's ViralOptimizationAgent hook list (video-only hooks dropped).
+const VIRAL_HOOKS = [
+  "milady style",
+  "pudgy penguin vibe",
+  "cosmic meme energy",
+  "FOMO drop",
+  "limited edition flex",
+  "viral on X",
+  "TikTok trend",
+];
+
+export function pickViralHook(): string {
+  return VIRAL_HOOKS[Math.floor(Math.random() * VIRAL_HOOKS.length)]!;
+}
+
 export class ReplicateError extends Error {}
 
 function token(): string {
@@ -1614,9 +1645,44 @@ function token(): string {
   return t;
 }
 
-// Mirrors the source's gen3_prompt template.
-export function buildHyperrealPrompt(userPrompt: string): string {
-  return `hyperrealistic photorealistic PFP portrait, ultra-detailed face, cinematic lighting, ${userPrompt}, high resolution, 8k, intricate details, lifelike skin texture, realistic eyes, professional studio photography`;
+export type PfpStyle = "hyperreal" | "cartoon";
+export type PfpCategory = "pfp" | "landscape" | "creature" | "scene";
+
+// Subject phrases per category, tuned separately for each style.
+const CATEGORY_SUBJECTS: Record<PfpCategory, { hyperreal: string; cartoon: string; detail: string }> = {
+  pfp: {
+    hyperreal: "PFP portrait, ultra-detailed face",
+    cartoon: "PFP portrait",
+    detail: "lifelike skin texture, realistic eyes, professional studio photography",
+  },
+  landscape: {
+    hyperreal: "landscape vista, sweeping composition",
+    cartoon: "landscape scenery",
+    detail: "atmospheric depth, golden-hour light, National Geographic quality",
+  },
+  creature: {
+    hyperreal: "fantastical creature, full-body view",
+    cartoon: "creature character",
+    detail: "detailed textures, anatomically convincing, dramatic rim lighting",
+  },
+  scene: {
+    hyperreal: "cinematic scene, rich environment",
+    cartoon: "illustrated scene",
+    detail: "film-still composition, volumetric light, depth of field",
+  },
+};
+
+// Mirrors the source's gen3_prompt templates (style toggle + generation category).
+export function buildHyperrealPrompt(
+  userPrompt: string,
+  style: PfpStyle = "hyperreal",
+  category: PfpCategory = "pfp",
+): string {
+  const subject = CATEGORY_SUBJECTS[category];
+  if (style === "cartoon") {
+    return `cartoonish cute ${subject.cartoon}, stylized, vibrant colors, ${userPrompt}, clean bold outlines, expressive and playful design`;
+  }
+  return `hyperrealistic photorealistic ${subject.hyperreal}, cinematic lighting, ${userPrompt}, high resolution, 8k, intricate details, ${subject.detail}`;
 }
 
 interface Prediction {
@@ -1644,11 +1710,21 @@ async function pollPrediction(id: string): Promise<Prediction> {
  * Generates a hyperreal AI portrait and returns it wrapped in an SVG
  * (base64-embedded raster) so it flows through the existing SVG pipeline.
  */
-export async function generateHyperrealPfp(userPrompt: string): Promise<{
+export async function generateHyperrealPfp(
+  userPrompt: string,
+  style: PfpStyle = "hyperreal",
+  category: PfpCategory = "pfp",
+  viral = false,
+): Promise<{
   svg: string;
   fullPrompt: string;
+  viralHook: string | null;
 }> {
-  const fullPrompt = buildHyperrealPrompt(userPrompt);
+  const viralHook = viral ? pickViralHook() : null;
+  const promptForBuild = viralHook
+    ? `${userPrompt}, ${viralHook}, trending, highly shareable, viral potential`
+    : userPrompt;
+  const fullPrompt = buildHyperrealPrompt(promptForBuild, style, category);
 
   const createRes = await fetch(`${REPLICATE_API}/models/${MODEL_PATH}/predictions`, {
     method: "POST",
@@ -1660,7 +1736,7 @@ export async function generateHyperrealPfp(userPrompt: string): Promise<{
     body: JSON.stringify({
       input: {
         prompt: fullPrompt,
-        aspect_ratio: "1:1",
+        aspect_ratio: viral ? "9:16" : "1:1",
         output_format: "png",
         output_quality: 95,
       },
@@ -1684,14 +1760,17 @@ export async function generateHyperrealPfp(userPrompt: string): Promise<{
   if (!imgRes.ok) throw new ReplicateError(`Failed to download generated image (${imgRes.status})`);
   const b64 = Buffer.from(await imgRes.arrayBuffer()).toString("base64");
 
+  // Viral mode renders vertical 9:16 (Shorts/TikTok format); default is square.
+  const w = viral ? Math.round((SIZE * 9) / 16) : SIZE;
+  const h = SIZE;
   const svg = [
-    `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${SIZE} ${SIZE}" width="${SIZE}" height="${SIZE}">`,
-    `<rect width="${SIZE}" height="${SIZE}" fill="#0a0a1f"/>`,
-    `<image href="data:image/png;base64,${b64}" x="0" y="0" width="${SIZE}" height="${SIZE}" preserveAspectRatio="xMidYMid slice"/>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">`,
+    `<rect width="${w}" height="${h}" fill="#0a0a1f"/>`,
+    `<image href="data:image/png;base64,${b64}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>`,
     `</svg>`,
   ].join("");
 
-  return { svg, fullPrompt };
+  return { svg, fullPrompt, viralHook };
 }
 
 export function hyperrealConfigured(): boolean {
@@ -2026,7 +2105,12 @@ import {
   svgToDataUri,
 } from "../lib/artGenerator";
 import { evaluateArtwork } from "../lib/swarmEngine";
-import { uploadToIpfs, buildErc721Metadata } from "../lib/ipfs";
+import { uploadToIpfs, buildErc721Metadata, royaltyInfo } from "../lib/ipfs";
+
+// Human-readable royalty trait added to every newly created artwork.
+function royaltyTrait(): { traitType: string; value: string } {
+  return { traitType: "Royalty", value: `${royaltyInfo().bps / 100}%` };
+}
 import { mintOnBase, mintingConfigured } from "../lib/baseMinter";
 import { generateHyperrealPfp, hyperrealConfigured } from "../lib/replicatePfp";
 
@@ -2102,7 +2186,7 @@ router.post("/artworks", async (req, res): Promise<void> => {
           seed,
           svg: art.svg,
           palette: art.palette,
-          traits: art.traits,
+          traits: [...art.traits, royaltyTrait()],
           mintStatus: mintingConfigured() ? "pending" : "simulated",
         })
         .returning();
@@ -2141,7 +2225,7 @@ router.post("/artworks", async (req, res): Promise<void> => {
       name,
       description: art.description,
       imageIpfs,
-      traits: art.traits.map((t) => ({
+      traits: [...art.traits, royaltyTrait()].map((t) => ({
         trait_type: t.traitType,
         value: t.value,
       })),
@@ -2241,11 +2325,14 @@ router.post("/artworks/hyperreal", async (req, res): Promise<void> => {
   }
 
   const userPrompt = parsed.data.prompt.trim();
+  const style = parsed.data.style ?? "hyperreal";
+  const category = parsed.data.category ?? "pfp";
+  const viral = parsed.data.viral ?? false;
   let generated: Awaited<ReturnType<typeof generateHyperrealPfp>>;
   hyperrealInFlight = true;
   hyperrealCalls.push({ ip, at: Date.now() });
   try {
-    generated = await generateHyperrealPfp(userPrompt);
+    generated = await generateHyperrealPfp(userPrompt, style, category, viral);
   } catch (err) {
     res.status(502).json({
       error: `AI generation failed — nothing was minted. ${err instanceof Error ? err.message : String(err)}`,
@@ -2255,11 +2342,24 @@ router.post("/artworks/hyperreal", async (req, res): Promise<void> => {
     hyperrealInFlight = false;
   }
 
-  const description = `A hyperreal AI portrait generated from the prompt "${userPrompt}" — photorealistic detail, cinematic lighting, studio-grade rendering.`;
+  const categoryLabel = { pfp: "PFP", landscape: "Landscape", creature: "Creature", scene: "Scene" }[category];
+  const description =
+    style === "cartoon"
+      ? `A cartoonish AI ${categoryLabel.toLowerCase()} generated from the prompt "${userPrompt}" — stylized, vibrant colors, playful design.`
+      : `A hyperreal AI ${categoryLabel.toLowerCase()} generated from the prompt "${userPrompt}" — photorealistic detail, cinematic lighting, studio-grade rendering.`;
   const traits = [
-    { traitType: "Character", value: "Hyperreal PFP" },
+    { traitType: "Character", value: `${style === "cartoon" ? "Cartoon" : "Hyperreal"} ${categoryLabel}` },
+    { traitType: "Style", value: style === "cartoon" ? "Cartoonish" : "Hyper-Realistic" },
+    { traitType: "Category", value: categoryLabel },
     { traitType: "Engine", value: "Replicate FLUX" },
     { traitType: "Prompt", value: userPrompt.slice(0, 80) },
+    ...(generated.viralHook
+      ? [
+          { traitType: "Viral Hook", value: generated.viralHook },
+          { traitType: "Format", value: "Vertical 9:16" },
+        ]
+      : []),
+    royaltyTrait(),
   ];
 
   // Random seed for row uniqueness (hyperreal art is not seed-derived).
@@ -2291,12 +2391,12 @@ router.post("/artworks/hyperreal", async (req, res): Promise<void> => {
     return;
   }
   const tokenId = reserved.tokenId;
-  const name = parsed.data.name?.trim() || `Hyperreal PFP #${tokenId}`;
+  const name = parsed.data.name?.trim() || `${style === "cartoon" ? "Cartoon" : "Hyperreal"} ${categoryLabel} #${tokenId}`;
 
   let imageIpfs: string;
   let metadataIpfs: string;
   try {
-    imageIpfs = await uploadToIpfs(`hyperreal_pfp_${tokenId}.svg`, generated.svg, "image/svg+xml");
+    imageIpfs = await uploadToIpfs(`ai_${style}_${category}_${tokenId}.svg`, generated.svg, "image/svg+xml");
     const metadata = buildErc721Metadata({
       name,
       description,
@@ -10038,10 +10138,13 @@ export default function GeneratorPage() {
 
   // v3.6 — Hyperreal AI PFP via Replicate (single-shot: generates and mints)
   const [hyperrealPrompt, setHyperrealPrompt] = useState<string>("");
+  const [hyperrealStyle, setHyperrealStyle] = useState<"hyperreal" | "cartoon">("hyperreal");
+  const [hyperrealCategory, setHyperrealCategory] = useState<"pfp" | "landscape" | "creature" | "scene">("pfp");
+  const [hyperrealViral, setHyperrealViral] = useState<boolean>(false);
   const hyperrealMutation = useCreateHyperrealArtwork({
     mutation: {
       onSuccess: (data) => {
-        toast.success(`Hyperreal PFP minted as Token #${data.tokenId}`);
+        toast.success(`AI PFP minted as Token #${data.tokenId}`);
         setMintedTokenId(data.tokenId);
         setMintedArtworkId(data.id);
         queryClient.invalidateQueries({ queryKey: getListArtworksQueryKey() });
@@ -10389,21 +10492,63 @@ export default function GeneratorPage() {
                 <h2 className="font-mono text-sm uppercase tracking-widest">Hyperreal AI PFP</h2>
               </div>
               <div className="space-y-2">
-                <Label className="font-mono text-xs uppercase tracking-wider text-muted-foreground">Describe the Portrait</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-2">
+                    <Label className="font-mono text-xs uppercase tracking-wider text-muted-foreground">Style</Label>
+                    <Select value={hyperrealStyle} onValueChange={(v) => setHyperrealStyle(v as "hyperreal" | "cartoon")}>
+                      <SelectTrigger className="font-mono text-xs bg-background/50 border-border/50">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="hyperreal" className="font-mono text-xs">Hyper-Realistic</SelectItem>
+                        <SelectItem value="cartoon" className="font-mono text-xs">Cartoonish</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="font-mono text-xs uppercase tracking-wider text-muted-foreground">Category</Label>
+                    <Select value={hyperrealCategory} onValueChange={(v) => setHyperrealCategory(v as "pfp" | "landscape" | "creature" | "scene")}>
+                      <SelectTrigger className="font-mono text-xs bg-background/50 border-border/50">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="pfp" className="font-mono text-xs">PFP Portrait</SelectItem>
+                        <SelectItem value="landscape" className="font-mono text-xs">Landscape</SelectItem>
+                        <SelectItem value="creature" className="font-mono text-xs">Creature</SelectItem>
+                        <SelectItem value="scene" className="font-mono text-xs">Full Scene</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between py-1">
+                  <div>
+                    <Label className="font-mono text-xs uppercase tracking-wider text-muted-foreground">Viral Mode</Label>
+                    <p className="font-mono text-[10px] text-muted-foreground">Random viral hook + vertical 9:16 format</p>
+                  </div>
+                  <Switch checked={hyperrealViral} onCheckedChange={setHyperrealViral} />
+                </div>
+                <Label className="font-mono text-xs uppercase tracking-wider text-muted-foreground">{hyperrealCategory === "pfp" ? "Describe the Portrait" : "Describe the Creation"}</Label>
                 <Input
                   value={hyperrealPrompt}
                   onChange={(e) => setHyperrealPrompt(e.target.value)}
                   className="font-mono text-xs bg-background/50 border-border/50"
-                  placeholder='e.g. "blonde hair, blue eyes, leather jacket, cosmic background"'
+                  placeholder={
+                    hyperrealCategory === "landscape" ? 'e.g. "misty mountain valley, aurora sky, glacial river"'
+                    : hyperrealCategory === "creature" ? 'e.g. "bioluminescent dragon, crystal scales, nebula wings"'
+                    : hyperrealCategory === "scene" ? 'e.g. "neon-lit cyberpunk market in the rain at night"'
+                    : 'e.g. "blonde hair, blue eyes, leather jacket, cosmic background"'
+                  }
                 />
                 <p className="font-mono text-[10px] text-muted-foreground">
-                  Generates a photorealistic AI portrait via Replicate and mints it in one step — no preview. Each generation uses your Replicate credits.
+                  {hyperrealStyle === "cartoon"
+                    ? "Generates a stylized cartoon portrait via Replicate and mints it in one step — no preview. Each generation uses your Replicate credits."
+                    : "Generates a photorealistic AI portrait via Replicate and mints it in one step — no preview. Each generation uses your Replicate credits."}
                 </p>
               </div>
               <Button
                 className="w-full font-mono text-sm uppercase tracking-widest h-12 bg-primary text-primary-foreground hover:bg-primary/90 transition-all"
                 disabled={hyperrealMutation.isPending || hyperrealPrompt.trim().length < 3}
-                onClick={() => hyperrealMutation.mutate({ data: { prompt: hyperrealPrompt.trim(), name: nameInput.trim() || null } })}
+                onClick={() => hyperrealMutation.mutate({ data: { prompt: hyperrealPrompt.trim(), name: nameInput.trim() || null, style: hyperrealStyle, category: hyperrealCategory, viral: hyperrealViral } })}
               >
                 {hyperrealMutation.isPending ? (
                   <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Generating &amp; Minting...</>
@@ -11512,6 +11657,20 @@ components:
         name:
           type: ["string", "null"]
           description: Optional artwork name; auto-generated when omitted
+        style:
+          type: string
+          enum: [hyperreal, cartoon]
+          default: hyperreal
+          description: Visual style — photorealistic ("hyperreal") or stylized cute ("cartoon")
+        category:
+          type: string
+          enum: [pfp, landscape, creature, scene]
+          default: pfp
+          description: What to generate — a portrait ("pfp"), a landscape, a creature, or a full scene
+        viral:
+          type: boolean
+          default: false
+          description: Viral mode — appends a random viral hook to the prompt and renders in vertical 9:16 (Shorts/TikTok) format
     ArtworkInput:
       type: object
       properties:
