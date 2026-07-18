@@ -6,3 +6,9 @@ id = "tfJqJc38cyPhJ0UMlo8cX"
 uri = "file://exports/nft-agents-full-source.md"
 type = "text"
 title = "NFT Agents Studio — Full Source Code (updated)"
+
+[[outputs]]
+id = "F74udOUTEyDcJliVTaUHm"
+uri = "file://exports/nft-agents-repo.zip"
+type = "unspecified"
+title = "NFT Agents Studio — Git-ready source (zip)"
