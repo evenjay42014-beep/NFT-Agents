@@ -98,6 +98,7 @@ export default function GeneratorPage() {
   const [hyperrealPrompt, setHyperrealPrompt] = useState<string>("");
   const [hyperrealStyle, setHyperrealStyle] = useState<"hyperreal" | "cartoon">("hyperreal");
   const [hyperrealCategory, setHyperrealCategory] = useState<"pfp" | "landscape" | "creature" | "scene">("pfp");
+  const [hyperrealViral, setHyperrealViral] = useState<boolean>(false);
   const hyperrealMutation = useCreateHyperrealArtwork({
     mutation: {
       onSuccess: (data) => {
@@ -477,6 +478,13 @@ export default function GeneratorPage() {
                     </Select>
                   </div>
                 </div>
+                <div className="flex items-center justify-between py-1">
+                  <div>
+                    <Label className="font-mono text-xs uppercase tracking-wider text-muted-foreground">Viral Mode</Label>
+                    <p className="font-mono text-[10px] text-muted-foreground">Random viral hook + vertical 9:16 format</p>
+                  </div>
+                  <Switch checked={hyperrealViral} onCheckedChange={setHyperrealViral} />
+                </div>
                 <Label className="font-mono text-xs uppercase tracking-wider text-muted-foreground">{hyperrealCategory === "pfp" ? "Describe the Portrait" : "Describe the Creation"}</Label>
                 <Input
                   value={hyperrealPrompt}
@@ -498,7 +506,7 @@ export default function GeneratorPage() {
               <Button
                 className="w-full font-mono text-sm uppercase tracking-widest h-12 bg-primary text-primary-foreground hover:bg-primary/90 transition-all"
                 disabled={hyperrealMutation.isPending || hyperrealPrompt.trim().length < 3}
-                onClick={() => hyperrealMutation.mutate({ data: { prompt: hyperrealPrompt.trim(), name: nameInput.trim() || null, style: hyperrealStyle, category: hyperrealCategory } })}
+                onClick={() => hyperrealMutation.mutate({ data: { prompt: hyperrealPrompt.trim(), name: nameInput.trim() || null, style: hyperrealStyle, category: hyperrealCategory, viral: hyperrealViral } })}
               >
                 {hyperrealMutation.isPending ? (
                   <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Generating &amp; Minting...</>

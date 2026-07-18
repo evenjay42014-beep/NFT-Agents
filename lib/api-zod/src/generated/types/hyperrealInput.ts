@@ -24,4 +24,6 @@ export interface HyperrealInput {
   style?: HyperrealInputStyle;
   /** What to generate — a portrait ("pfp"), a landscape, a creature, or a full scene */
   category?: HyperrealInputCategory;
+  /** Viral mode — appends a random viral hook to the prompt and renders in vertical 9:16 (Shorts/TikTok) format */
+  viral?: boolean;
 }

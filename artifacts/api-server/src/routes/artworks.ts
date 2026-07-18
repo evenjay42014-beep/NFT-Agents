@@ -240,11 +240,12 @@ router.post("/artworks/hyperreal", async (req, res): Promise<void> => {
   const userPrompt = parsed.data.prompt.trim();
   const style = parsed.data.style ?? "hyperreal";
   const category = parsed.data.category ?? "pfp";
+  const viral = parsed.data.viral ?? false;
   let generated: Awaited<ReturnType<typeof generateHyperrealPfp>>;
   hyperrealInFlight = true;
   hyperrealCalls.push({ ip, at: Date.now() });
   try {
-    generated = await generateHyperrealPfp(userPrompt, style, category);
+    generated = await generateHyperrealPfp(userPrompt, style, category, viral);
   } catch (err) {
     res.status(502).json({
       error: `AI generation failed — nothing was minted. ${err instanceof Error ? err.message : String(err)}`,
@@ -265,6 +266,12 @@ router.post("/artworks/hyperreal", async (req, res): Promise<void> => {
     { traitType: "Category", value: categoryLabel },
     { traitType: "Engine", value: "Replicate FLUX" },
     { traitType: "Prompt", value: userPrompt.slice(0, 80) },
+    ...(generated.viralHook
+      ? [
+          { traitType: "Viral Hook", value: generated.viralHook },
+          { traitType: "Format", value: "Vertical 9:16" },
+        ]
+      : []),
   ];
 
   // Random seed for row uniqueness (hyperreal art is not seed-derived).

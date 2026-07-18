@@ -10,6 +10,21 @@ const REPLICATE_API = "https://api.replicate.com/v1";
 const MODEL_PATH = "black-forest-labs/flux-schnell";
 const SIZE = 1000;
 
+// Mirrors the source's ViralOptimizationAgent hook list (video-only hooks dropped).
+const VIRAL_HOOKS = [
+  "milady style",
+  "pudgy penguin vibe",
+  "cosmic meme energy",
+  "FOMO drop",
+  "limited edition flex",
+  "viral on X",
+  "TikTok trend",
+];
+
+export function pickViralHook(): string {
+  return VIRAL_HOOKS[Math.floor(Math.random() * VIRAL_HOOKS.length)]!;
+}
+
 export class ReplicateError extends Error {}
 
 function token(): string {
@@ -87,11 +102,17 @@ export async function generateHyperrealPfp(
   userPrompt: string,
   style: PfpStyle = "hyperreal",
   category: PfpCategory = "pfp",
+  viral = false,
 ): Promise<{
   svg: string;
   fullPrompt: string;
+  viralHook: string | null;
 }> {
-  const fullPrompt = buildHyperrealPrompt(userPrompt, style, category);
+  const viralHook = viral ? pickViralHook() : null;
+  const promptForBuild = viralHook
+    ? `${userPrompt}, ${viralHook}, trending, highly shareable, viral potential`
+    : userPrompt;
+  const fullPrompt = buildHyperrealPrompt(promptForBuild, style, category);
 
   const createRes = await fetch(`${REPLICATE_API}/models/${MODEL_PATH}/predictions`, {
     method: "POST",
@@ -103,7 +124,7 @@ export async function generateHyperrealPfp(
     body: JSON.stringify({
       input: {
         prompt: fullPrompt,
-        aspect_ratio: "1:1",
+        aspect_ratio: viral ? "9:16" : "1:1",
         output_format: "png",
         output_quality: 95,
       },
@@ -127,14 +148,17 @@ export async function generateHyperrealPfp(
   if (!imgRes.ok) throw new ReplicateError(`Failed to download generated image (${imgRes.status})`);
   const b64 = Buffer.from(await imgRes.arrayBuffer()).toString("base64");
 
+  // Viral mode renders vertical 9:16 (Shorts/TikTok format); default is square.
+  const w = viral ? Math.round((SIZE * 9) / 16) : SIZE;
+  const h = SIZE;
   const svg = [
-    `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${SIZE} ${SIZE}" width="${SIZE}" height="${SIZE}">`,
-    `<rect width="${SIZE}" height="${SIZE}" fill="#0a0a1f"/>`,
-    `<image href="data:image/png;base64,${b64}" x="0" y="0" width="${SIZE}" height="${SIZE}" preserveAspectRatio="xMidYMid slice"/>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">`,
+    `<rect width="${w}" height="${h}" fill="#0a0a1f"/>`,
+    `<image href="data:image/png;base64,${b64}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>`,
     `</svg>`,
   ].join("");
 
-  return { svg, fullPrompt };
+  return { svg, fullPrompt, viralHook };
 }
 
 export function hyperrealConfigured(): boolean {

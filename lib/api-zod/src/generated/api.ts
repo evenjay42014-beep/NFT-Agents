@@ -170,12 +170,14 @@ export const createHyperrealArtworkBodyPromptMax = 500;
 
 export const createHyperrealArtworkBodyStyleDefault = `hyperreal`;
 export const createHyperrealArtworkBodyCategoryDefault = `pfp`;
+export const createHyperrealArtworkBodyViralDefault = false;
 
 export const CreateHyperrealArtworkBody = zod.object({
   "prompt": zod.string().min(createHyperrealArtworkBodyPromptMin).max(createHyperrealArtworkBodyPromptMax).describe('Description of the desired portrait, e.g. \"blonde hair, blue eyes, leather jacket, cosmic background\"'),
   "name": zod.string().nullish().describe('Optional artwork name; auto-generated when omitted'),
   "style": zod.enum(['hyperreal', 'cartoon']).default(createHyperrealArtworkBodyStyleDefault).describe('Visual style — photorealistic (\"hyperreal\") or stylized cute (\"cartoon\")'),
-  "category": zod.enum(['pfp', 'landscape', 'creature', 'scene']).default(createHyperrealArtworkBodyCategoryDefault).describe('What to generate — a portrait (\"pfp\"), a landscape, a creature, or a full scene')
+  "category": zod.enum(['pfp', 'landscape', 'creature', 'scene']).default(createHyperrealArtworkBodyCategoryDefault).describe('What to generate — a portrait (\"pfp\"), a landscape, a creature, or a full scene'),
+  "viral": zod.boolean().default(createHyperrealArtworkBodyViralDefault).describe('Viral mode — appends a random viral hook to the prompt and renders in vertical 9:16 (Shorts\/TikTok) format')
 })
 
 export const CreateHyperrealArtworkResponse = zod.object({

@@ -361,6 +361,10 @@ components:
           enum: [pfp, landscape, creature, scene]
           default: pfp
           description: What to generate — a portrait ("pfp"), a landscape, a creature, or a full scene
+        viral:
+          type: boolean
+          default: false
+          description: Viral mode — appends a random viral hook to the prompt and renders in vertical 9:16 (Shorts/TikTok) format
     ArtworkInput:
       type: object
       properties:
