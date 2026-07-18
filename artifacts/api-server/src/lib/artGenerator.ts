@@ -815,13 +815,13 @@ function renderSolarSystem(rand: Rand, palette: Palette, parts: string[], traits
     parts.push(`<circle cx="${CENTER}" cy="${CENTER}" r="${(dist * SCALE).toFixed(1)}" fill="none" stroke="#555555" stroke-width="0.8" opacity="0.3"/>`);
   }
 
-  // Planets — inner planets move faster (period scales with distance, as in
-  // the source: angular speed proportional to 1/dist). Each starts at a
+  // Planets — inner planets move faster, following Kepler's third law as in
+  // the source: period proportional to dist^1.5. Each starts at a
   // deterministic random phase so the layout differs per seed.
   parts.push(`<g transform="translate(${CENTER} ${CENTER})">`);
   for (const [name, dist, color, radius] of PLANETS) {
     const phase = Math.floor(rand() * 360);
-    const period = (BASE_PERIOD * dist).toFixed(1);
+    const period = (BASE_PERIOD * Math.pow(dist, 1.5)).toFixed(1);
     parts.push(
       `<g transform="rotate(${phase})">`,
       `<g><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="${period}s" repeatCount="indefinite"/>`,
