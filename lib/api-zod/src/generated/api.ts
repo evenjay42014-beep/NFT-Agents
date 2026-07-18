@@ -38,6 +38,9 @@ export const ListArtworksResponseItem = zod.object({
 })),
   "imageIpfs": zod.string().nullable().describe('ipfs:\/\/ URI of the uploaded artwork image'),
   "metadataIpfs": zod.string().nullable().describe('ipfs:\/\/ URI of the uploaded ERC-721 metadata JSON (tokenURI)'),
+  "mintStatus": zod.enum(['simulated', 'pending', 'success', 'failed']).describe('On-chain mint status. \"simulated\" when wallet secrets are not configured.'),
+  "mintTxHash": zod.string().nullable().describe('Base Sepolia transaction hash when the mint went on-chain'),
+  "mintContract": zod.string().nullable().describe('NFT contract address the token was minted on'),
   "createdAt": zod.string()
 })
 export const ListArtworksResponse = zod.array(ListArtworksResponseItem)
@@ -93,6 +96,9 @@ export const CreateArtworkResponse = zod.object({
 })),
   "imageIpfs": zod.string().nullable().describe('ipfs:\/\/ URI of the uploaded artwork image'),
   "metadataIpfs": zod.string().nullable().describe('ipfs:\/\/ URI of the uploaded ERC-721 metadata JSON (tokenURI)'),
+  "mintStatus": zod.enum(['simulated', 'pending', 'success', 'failed']).describe('On-chain mint status. \"simulated\" when wallet secrets are not configured.'),
+  "mintTxHash": zod.string().nullable().describe('Base Sepolia transaction hash when the mint went on-chain'),
+  "mintContract": zod.string().nullable().describe('NFT contract address the token was minted on'),
   "createdAt": zod.string()
 })
 
@@ -118,6 +124,9 @@ export const GetArtworkResponse = zod.object({
 })),
   "imageIpfs": zod.string().nullable().describe('ipfs:\/\/ URI of the uploaded artwork image'),
   "metadataIpfs": zod.string().nullable().describe('ipfs:\/\/ URI of the uploaded ERC-721 metadata JSON (tokenURI)'),
+  "mintStatus": zod.enum(['simulated', 'pending', 'success', 'failed']).describe('On-chain mint status. \"simulated\" when wallet secrets are not configured.'),
+  "mintTxHash": zod.string().nullable().describe('Base Sepolia transaction hash when the mint went on-chain'),
+  "mintContract": zod.string().nullable().describe('NFT contract address the token was minted on'),
   "createdAt": zod.string()
 })
 

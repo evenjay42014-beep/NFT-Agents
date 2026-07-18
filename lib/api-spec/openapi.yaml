@@ -251,7 +251,7 @@ components:
           type: string
     Artwork:
       type: object
-      required: [id, tokenId, name, description, seed, svg, palette, traits, imageIpfs, metadataIpfs, createdAt]
+      required: [id, tokenId, name, description, seed, svg, palette, traits, imageIpfs, metadataIpfs, mintStatus, mintTxHash, mintContract, createdAt]
       properties:
         id:
           type: integer
@@ -279,6 +279,16 @@ components:
         metadataIpfs:
           type: ["string", "null"]
           description: ipfs:// URI of the uploaded ERC-721 metadata JSON (tokenURI)
+        mintStatus:
+          type: string
+          enum: ["simulated", "pending", "success", "failed"]
+          description: On-chain mint status. "simulated" when wallet secrets are not configured.
+        mintTxHash:
+          type: ["string", "null"]
+          description: Base Sepolia transaction hash when the mint went on-chain
+        mintContract:
+          type: ["string", "null"]
+          description: NFT contract address the token was minted on
         createdAt:
           type: string
     ArtStyle:

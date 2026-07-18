@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { ArtworkMintStatus } from './artworkMintStatus';
 import type { ArtworkTrait } from './artworkTrait';
 
 export interface Artwork {
@@ -28,5 +29,17 @@ export interface Artwork {
      * @nullable
      */
   metadataIpfs: string | null;
+  /** On-chain mint status. "simulated" when wallet secrets are not configured. */
+  mintStatus: ArtworkMintStatus;
+  /**
+     * Base Sepolia transaction hash when the mint went on-chain
+     * @nullable
+     */
+  mintTxHash: string | null;
+  /**
+     * NFT contract address the token was minted on
+     * @nullable
+     */
+  mintContract: string | null;
   createdAt: string;
 }

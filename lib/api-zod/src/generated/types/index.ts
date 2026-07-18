@@ -11,6 +11,7 @@ export * from './agentVoteVote';
 export * from './artStyle';
 export * from './artwork';
 export * from './artworkInput';
+export * from './artworkMintStatus';
 export * from './artworkPreview';
 export * from './artworkTrait';
 export * from './consensusCount';

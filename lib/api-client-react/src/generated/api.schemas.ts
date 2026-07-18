@@ -18,6 +18,19 @@ export interface ArtworkTrait {
   value: string;
 }
 
+/**
+ * On-chain mint status. "simulated" when wallet secrets are not configured.
+ */
+export type ArtworkMintStatus = typeof ArtworkMintStatus[keyof typeof ArtworkMintStatus];
+
+
+export const ArtworkMintStatus = {
+  simulated: 'simulated',
+  pending: 'pending',
+  success: 'success',
+  failed: 'failed',
+} as const;
+
 export interface Artwork {
   id: number;
   tokenId: number;
@@ -39,6 +52,18 @@ export interface Artwork {
      * @nullable
      */
   metadataIpfs: string | null;
+  /** On-chain mint status. "simulated" when wallet secrets are not configured. */
+  mintStatus: ArtworkMintStatus;
+  /**
+     * Base Sepolia transaction hash when the mint went on-chain
+     * @nullable
+     */
+  mintTxHash: string | null;
+  /**
+     * NFT contract address the token was minted on
+     * @nullable
+     */
+  mintContract: string | null;
   createdAt: string;
 }
 

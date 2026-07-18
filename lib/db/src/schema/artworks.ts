@@ -22,6 +22,9 @@ export const artworksTable = pgTable("artworks", {
   imageIpfs: text("image_ipfs"),
   metadataIpfs: text("metadata_ipfs"),
   traits: jsonb("traits").$type<ArtworkTrait[]>().notNull(),
+  mintStatus: text("mint_status").notNull().default("simulated"),
+  mintTxHash: text("mint_tx_hash"),
+  mintContract: text("mint_contract"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
