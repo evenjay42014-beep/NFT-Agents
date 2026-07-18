@@ -20,6 +20,7 @@ export * from './errorResponse';
 export * from './evaluation';
 export * from './evaluationConsensus';
 export * from './healthStatus';
+export * from './hyperrealInput';
 export * from './listArtworksParams';
 export * from './nftMetadata';
 export * from './nftMetadataAttribute';

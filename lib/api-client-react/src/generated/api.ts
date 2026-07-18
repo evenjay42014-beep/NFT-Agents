@@ -26,6 +26,7 @@ import type {
   ErrorResponse,
   Evaluation,
   HealthStatus,
+  HyperrealInput,
   ListArtworksParams,
   NftMetadata,
   PreviewInput,
@@ -517,6 +518,77 @@ export function useGetArtworkMetadata<TData = Awaited<ReturnType<typeof getArtwo
 
 
 
+
+export const getCreateHyperrealArtworkUrl = () => {
+
+
+
+
+  return `/api/artworks/hyperreal`
+}
+
+/**
+ * @summary Generate a hyperreal AI portrait via Replicate and mint it as an artwork
+ */
+export const createHyperrealArtwork = async (hyperrealInput: HyperrealInput, options?: RequestInit): Promise<Artwork> => {
+
+  return customFetch<Artwork>(getCreateHyperrealArtworkUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(hyperrealInput)
+  }
+);}
+
+
+
+
+
+export const getCreateHyperrealArtworkMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createHyperrealArtwork>>, TError,{data: BodyType<HyperrealInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createHyperrealArtwork>>, TError,{data: BodyType<HyperrealInput>}, TContext> => {
+
+const mutationKey = ['createHyperrealArtwork'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createHyperrealArtwork>>, {data: BodyType<HyperrealInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createHyperrealArtwork(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateHyperrealArtworkMutationResult = NonNullable<Awaited<ReturnType<typeof createHyperrealArtwork>>>
+    export type CreateHyperrealArtworkMutationBody = BodyType<HyperrealInput>
+    export type CreateHyperrealArtworkMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Generate a hyperreal AI portrait via Replicate and mint it as an artwork
+ */
+export const useCreateHyperrealArtwork = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createHyperrealArtwork>>, TError,{data: BodyType<HyperrealInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createHyperrealArtwork>>,
+        TError,
+        {data: BodyType<HyperrealInput>},
+        TContext
+      > => {
+      return useMutation(getCreateHyperrealArtworkMutationOptions(options));
+    }
 
 export const getPreviewArtworkUrl = () => {
 

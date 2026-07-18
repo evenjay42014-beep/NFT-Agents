@@ -13,6 +13,8 @@ import {
   GetArtworkMetadataResponse,
   PreviewArtworkBody,
   PreviewArtworkResponse,
+  CreateHyperrealArtworkBody,
+  CreateHyperrealArtworkResponse,
   GetStatsSummaryResponse,
 } from "@workspace/api-zod";
 import {
@@ -23,6 +25,7 @@ import {
 import { evaluateArtwork } from "../lib/swarmEngine";
 import { uploadToIpfs, buildErc721Metadata } from "../lib/ipfs";
 import { mintOnBase, mintingConfigured } from "../lib/baseMinter";
+import { generateHyperrealPfp, hyperrealConfigured } from "../lib/replicatePfp";
 
 const router: IRouter = Router();
 
@@ -191,6 +194,117 @@ router.post("/artworks", async (req, res): Promise<void> => {
   }
 
   res.status(201).json(CreateArtworkResponse.parse(toApi(row!)));
+});
+
+// v3.6 — Hyperreal AI PFP: generate a photorealistic portrait via Replicate,
+// then run the same safe 5-phase pipeline as normal creation (reserve tokenId,
+// IPFS upload, mint, finalize, evaluate).
+router.post("/artworks/hyperreal", async (req, res): Promise<void> => {
+  const parsed = CreateHyperrealArtworkBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  if (!hyperrealConfigured()) {
+    res.status(503).json({ error: "Replicate is not configured — add REPLICATE_API_TOKEN to enable hyperreal generation" });
+    return;
+  }
+
+  const userPrompt = parsed.data.prompt.trim();
+  let generated: Awaited<ReturnType<typeof generateHyperrealPfp>>;
+  try {
+    generated = await generateHyperrealPfp(userPrompt);
+  } catch (err) {
+    res.status(502).json({
+      error: `AI generation failed — nothing was minted. ${err instanceof Error ? err.message : String(err)}`,
+    });
+    return;
+  }
+
+  const description = `A hyperreal AI portrait generated from the prompt "${userPrompt}" — photorealistic detail, cinematic lighting, studio-grade rendering.`;
+  const traits = [
+    { traitType: "Character", value: "Hyperreal PFP" },
+    { traitType: "Engine", value: "Replicate FLUX" },
+    { traitType: "Prompt", value: userPrompt.slice(0, 80) },
+  ];
+
+  // Random seed for row uniqueness (hyperreal art is not seed-derived).
+  let reserved: typeof artworksTable.$inferSelect | undefined;
+  for (let attempt = 0; attempt < 3 && !reserved; attempt++) {
+    try {
+      const [inserted] = await db
+        .insert(artworksTable)
+        .values({
+          tokenId: sql`(select coalesce(max(${artworksTable.tokenId}), 0) + 1 from ${artworksTable})`,
+          name: "",
+          description,
+          seed: Math.floor(Math.random() * 2_000_000_000) + 1,
+          svg: generated.svg,
+          palette: "Hyperreal",
+          traits,
+          mintStatus: mintingConfigured() ? "pending" : "simulated",
+        })
+        .returning();
+      reserved = inserted;
+    } catch (err) {
+      const pgCode = (err as { code?: string }).code;
+      if (pgCode !== "23505" || attempt === 2) throw err;
+      // seed/tokenId collision — retry with fresh values
+    }
+  }
+  if (!reserved) {
+    res.status(500).json({ error: "Could not allocate a token ID" });
+    return;
+  }
+  const tokenId = reserved.tokenId;
+  const name = parsed.data.name?.trim() || `Hyperreal PFP #${tokenId}`;
+
+  let imageIpfs: string;
+  let metadataIpfs: string;
+  try {
+    imageIpfs = await uploadToIpfs(`hyperreal_pfp_${tokenId}.svg`, generated.svg, "image/svg+xml");
+    const metadata = buildErc721Metadata({
+      name,
+      description,
+      imageIpfs,
+      traits: traits.map((t) => ({ trait_type: t.traitType, value: t.value })),
+    });
+    metadataIpfs = await uploadToIpfs(`meta_${tokenId}.json`, JSON.stringify(metadata, null, 2), "application/json");
+  } catch (err) {
+    await db.delete(artworksTable).where(eq(artworksTable.id, reserved.id));
+    res.status(502).json({
+      error: `IPFS upload failed — artwork was not minted. ${err instanceof Error ? err.message : String(err)}`,
+    });
+    return;
+  }
+
+  const mintResult = await mintOnBase(tokenId);
+
+  const [row] = await db
+    .update(artworksTable)
+    .set({
+      name,
+      imageIpfs,
+      metadataIpfs,
+      mintStatus: mintResult.status,
+      mintTxHash: mintResult.txHash,
+      mintContract: mintResult.contract,
+    })
+    .where(eq(artworksTable.id, reserved.id))
+    .returning();
+
+  try {
+    await db.transaction(async (tx) => {
+      await evaluateArtwork(tx, reserved.id, tokenId);
+    });
+  } catch (err) {
+    console.error(
+      `Swarm evaluation failed for token #${tokenId} (artwork recorded, mint status preserved):`,
+      err,
+    );
+  }
+
+  res.status(201).json(CreateHyperrealArtworkResponse.parse(toApi(row!)));
 });
 
 router.post("/artworks/preview", async (req, res): Promise<void> => {

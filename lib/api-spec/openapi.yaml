@@ -146,6 +146,42 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /artworks/hyperreal:
+    post:
+      operationId: createHyperrealArtwork
+      tags: [artworks]
+      summary: Generate a hyperreal AI portrait via Replicate and mint it as an artwork
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HyperrealInput"
+      responses:
+        "201":
+          description: Hyperreal artwork generated and recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Artwork"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: Replicate generation or IPFS upload failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Replicate is not configured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /artworks/preview:
     post:
       operationId: previewArtwork
@@ -297,6 +333,18 @@ components:
     ArtStyle:
       type: string
       enum: ["Golden Fractal", "Fractal Universe", "Cosmic Tree", "Julia Orbit", "Neural Galaxy", "Animated Spiral", "Angelic Universe", "Deep Space", "Solar System", "Cosmic PFP", "Realistic PFP"]
+    HyperrealInput:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          minLength: 3
+          maxLength: 500
+          description: Description of the desired portrait, e.g. "blonde hair, blue eyes, leather jacket, cosmic background"
+        name:
+          type: ["string", "null"]
+          description: Optional artwork name; auto-generated when omitted
     ArtworkInput:
       type: object
       properties:

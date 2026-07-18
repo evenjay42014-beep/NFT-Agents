@@ -89,6 +89,20 @@ export const ArtStyle = {
   Realistic_PFP: 'Realistic PFP',
 } as const;
 
+export interface HyperrealInput {
+  /**
+     * Description of the desired portrait, e.g. "blonde hair, blue eyes, leather jacket, cosmic background"
+     * @minLength 3
+     * @maxLength 500
+     */
+  prompt: string;
+  /**
+     * Optional artwork name; auto-generated when omitted
+     * @nullable
+     */
+  name?: string | null;
+}
+
 /**
  * Multipliers (0.5-2) that fine-tune a Deep Space render before minting.
  */

@@ -8,7 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { usePreviewArtwork, useCreateArtwork, useGetArtworkEvaluation, getListArtworksQueryKey, getGetStatsSummaryQueryKey, getListEvaluationsQueryKey, getGetSwarmStateQueryKey, getGetArtworkEvaluationQueryKey } from "@workspace/api-client-react";
+import { usePreviewArtwork, useCreateArtwork, useCreateHyperrealArtwork, useGetArtworkEvaluation, getListArtworksQueryKey, getGetStatsSummaryQueryKey, getListEvaluationsQueryKey, getGetSwarmStateQueryKey, getGetArtworkEvaluationQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Dices, Play, Save, Loader2, Cpu, Fingerprint, Hexagon, BrainCircuit } from "lucide-react";
@@ -92,6 +92,27 @@ export default function GeneratorPage() {
         }
       }
     }
+  });
+
+  // v3.6 — Hyperreal AI PFP via Replicate (single-shot: generates and mints)
+  const [hyperrealPrompt, setHyperrealPrompt] = useState<string>("");
+  const hyperrealMutation = useCreateHyperrealArtwork({
+    mutation: {
+      onSuccess: (data) => {
+        toast.success(`Hyperreal PFP minted as Token #${data.tokenId}`);
+        setMintedTokenId(data.tokenId);
+        setMintedArtworkId(data.id);
+        queryClient.invalidateQueries({ queryKey: getListArtworksQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetStatsSummaryQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getListEvaluationsQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetSwarmStateQueryKey() });
+      },
+      onError: (err: any) => {
+        toast.error("Hyperreal generation failed", {
+          description: err.message || "An unknown error occurred",
+        });
+      },
+    },
   });
 
   const previewData = previewMutation.data;
@@ -416,6 +437,38 @@ export default function GeneratorPage() {
                   )}
                 </Button>
               </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-card/50 border-primary/20 backdrop-blur">
+            <CardContent className="p-6 flex flex-col gap-4">
+              <div className="flex items-center gap-2 pb-4 border-b border-border/50">
+                <BrainCircuit className="w-4 h-4 text-primary" />
+                <h2 className="font-mono text-sm uppercase tracking-widest">Hyperreal AI PFP</h2>
+              </div>
+              <div className="space-y-2">
+                <Label className="font-mono text-xs uppercase tracking-wider text-muted-foreground">Describe the Portrait</Label>
+                <Input
+                  value={hyperrealPrompt}
+                  onChange={(e) => setHyperrealPrompt(e.target.value)}
+                  className="font-mono text-xs bg-background/50 border-border/50"
+                  placeholder='e.g. "blonde hair, blue eyes, leather jacket, cosmic background"'
+                />
+                <p className="font-mono text-[10px] text-muted-foreground">
+                  Generates a photorealistic AI portrait via Replicate and mints it in one step — no preview. Each generation uses your Replicate credits.
+                </p>
+              </div>
+              <Button
+                className="w-full font-mono text-sm uppercase tracking-widest h-12 bg-primary text-primary-foreground hover:bg-primary/90 transition-all"
+                disabled={hyperrealMutation.isPending || hyperrealPrompt.trim().length < 3}
+                onClick={() => hyperrealMutation.mutate({ data: { prompt: hyperrealPrompt.trim(), name: nameInput.trim() || null } })}
+              >
+                {hyperrealMutation.isPending ? (
+                  <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Generating &amp; Minting...</>
+                ) : (
+                  "Generate Hyperreal PFP"
+                )}
+              </Button>
             </CardContent>
           </Card>
 

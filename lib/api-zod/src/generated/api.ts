@@ -163,6 +163,41 @@ export const GetArtworkMetadataResponse = zod.object({
 
 
 /**
+ * @summary Generate a hyperreal AI portrait via Replicate and mint it as an artwork
+ */
+export const createHyperrealArtworkBodyPromptMin = 3;
+export const createHyperrealArtworkBodyPromptMax = 500;
+
+
+
+export const CreateHyperrealArtworkBody = zod.object({
+  "prompt": zod.string().min(createHyperrealArtworkBodyPromptMin).max(createHyperrealArtworkBodyPromptMax).describe('Description of the desired portrait, e.g. \"blonde hair, blue eyes, leather jacket, cosmic background\"'),
+  "name": zod.string().nullish().describe('Optional artwork name; auto-generated when omitted')
+})
+
+export const CreateHyperrealArtworkResponse = zod.object({
+  "id": zod.number(),
+  "tokenId": zod.number(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "seed": zod.number(),
+  "svg": zod.string().describe('Full SVG markup of the rendered artwork'),
+  "palette": zod.string().describe('Palette trait name (e.g. Aurora, Ember, Tidal)'),
+  "traits": zod.array(zod.object({
+  "traitType": zod.string(),
+  "value": zod.string()
+})),
+  "imageIpfs": zod.string().nullable().describe('ipfs:\/\/ URI of the uploaded artwork image'),
+  "metadataIpfs": zod.string().nullable().describe('ipfs:\/\/ URI of the uploaded ERC-721 metadata JSON (tokenURI)'),
+  "mintStatus": zod.enum(['simulated', 'pending', 'success', 'failed']).describe('On-chain mint status. \"simulated\" when wallet secrets are not configured.'),
+  "mintTxHash": zod.string().nullable().describe('Base Sepolia transaction hash when the mint went on-chain'),
+  "mintContract": zod.string().nullable().describe('NFT contract address the token was minted on'),
+  "basescanUrl": zod.string().nullable().describe('BaseScan (Sepolia) explorer link for the mint transaction, when one exists'),
+  "createdAt": zod.string()
+})
+
+
+/**
  * @summary Render a preview of an artwork for a seed without saving it
  */
 export const previewArtworkBodyZoomMax = 5;
