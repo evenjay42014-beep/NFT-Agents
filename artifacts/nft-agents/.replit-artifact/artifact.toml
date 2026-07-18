@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "NFT Agents Studio"
+version = "1.0.0"
+id = "artifacts/nft-agents"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22952
+
+[services.development]
+run = "pnpm --filter @workspace/nft-agents run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/nft-agents", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/nft-agents/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22952"
+BASE_PATH = "/"

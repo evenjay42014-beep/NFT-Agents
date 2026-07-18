@@ -1,6 +1,6 @@
-# [Project name]
+# NFT Agents Studio
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A generative-art NFT studio: deterministic golden-ratio/Fibonacci fractal artworks rendered as SVG from numeric seeds, with a gallery, live-preview generator, and ERC-721-style metadata viewer.
 
 ## Run & Operate
 

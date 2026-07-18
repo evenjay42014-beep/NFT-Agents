@@ -1,0 +1,242 @@
+import { useState, useEffect, useRef } from "react";
+import { useLocation } from "wouter";
+import { usePreviewArtwork, useCreateArtwork, getListArtworksQueryKey, getGetStatsSummaryQueryKey } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Dices, Play, Save, Loader2, Cpu, Fingerprint, Hexagon } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@/components/ui/badge";
+
+const generateRandomSeed = () => Math.floor(Math.random() * 999999999);
+
+export default function GeneratorPage() {
+  const [, setLocation] = useLocation();
+  const queryClient = useQueryClient();
+  
+  const [seedInput, setSeedInput] = useState<string>(generateRandomSeed().toString());
+  const [nameInput, setNameInput] = useState<string>("");
+  
+  // Track the seed currently being previewed
+  const [activeSeed, setActiveSeed] = useState<number | null>(null);
+
+  const previewMutation = usePreviewArtwork();
+  
+  const createMutation = useCreateArtwork({
+    mutation: {
+      onSuccess: (data) => {
+        toast.success(`Successfully minted Token #${data.tokenId}`);
+        queryClient.invalidateQueries({ queryKey: getListArtworksQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetStatsSummaryQueryKey() });
+        setLocation(`/artwork/${data.id}`);
+      },
+      onError: (err: any) => {
+        // 409 means seed already exists
+        if (err.status === 409 || err.message?.includes("409")) {
+          toast.error("Seed Collision", {
+            description: "This mathematical seed has already been minted to the collection. Generate a new one."
+          });
+        } else {
+          toast.error("Generation failed", {
+            description: err.message || "An unknown error occurred"
+          });
+        }
+      }
+    }
+  });
+
+  const previewData = previewMutation.data;
+  const isGenerating = previewMutation.isPending;
+  const isMinting = createMutation.isPending;
+
+  // Render preview
+  const handleRender = () => {
+    const numericSeed = parseInt(seedInput, 10);
+    if (isNaN(numericSeed)) {
+      toast.error("Invalid Seed", { description: "Seed must be a valid number" });
+      return;
+    }
+    setActiveSeed(numericSeed);
+    previewMutation.mutate({ data: { seed: numericSeed } });
+  };
+
+  // Render on mount automatically
+  const hasInitialRendered = useRef(false);
+  useEffect(() => {
+    if (!hasInitialRendered.current) {
+      handleRender();
+      hasInitialRendered.current = true;
+    }
+  }, []);
+
+  const handleRandomize = () => {
+    const newSeed = generateRandomSeed();
+    setSeedInput(newSeed.toString());
+    setActiveSeed(newSeed);
+    previewMutation.mutate({ data: { seed: newSeed } });
+  };
+
+  const handleMint = () => {
+    if (!activeSeed) return;
+    createMutation.mutate({ 
+      data: { 
+        seed: activeSeed,
+        name: nameInput.trim() === "" ? null : nameInput.trim()
+      } 
+    });
+  };
+
+  return (
+    <div className="flex flex-col gap-8 w-full animate-in fade-in duration-500 max-w-6xl mx-auto">
+      <div className="flex flex-col gap-2">
+        <h1 className="text-3xl md:text-4xl font-light tracking-tight">
+          Studio <span className="font-medium text-primary">Generator</span>
+        </h1>
+        <p className="text-muted-foreground font-mono text-sm max-w-2xl">
+          The generation engine uses deterministic algorithms based on golden ratio proportions. 
+          Every seed produces a mathematically unique output. Preview the render, then mint it to the collection.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
+        
+        {/* Left Column: Controls */}
+        <div className="lg:col-span-4 flex flex-col gap-8">
+          
+          <Card className="bg-card/50 border-border/50 backdrop-blur">
+            <CardContent className="p-6 flex flex-col gap-6">
+              <div className="flex items-center gap-2 pb-4 border-b border-border/50">
+                <Cpu className="w-4 h-4 text-primary" />
+                <h2 className="font-mono text-sm uppercase tracking-widest">Engine Parameters</h2>
+              </div>
+
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="seed" className="font-mono text-xs uppercase tracking-wider text-muted-foreground">Input Seed</Label>
+                  <div className="flex gap-2">
+                    <div className="relative flex-1">
+                      <Fingerprint className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                      <Input 
+                        id="seed"
+                        type="text" 
+                        value={seedInput}
+                        onChange={(e) => setSeedInput(e.target.value.replace(/\D/g, ''))}
+                        className="font-mono pl-9 bg-background/50 border-border/50"
+                        placeholder="Numeric seed..."
+                      />
+                    </div>
+                    <Button variant="outline" size="icon" onClick={handleRandomize} title="Random Seed" className="shrink-0 border-border/50 bg-background/50 hover:bg-background hover:text-primary transition-colors">
+                      <Dices className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
+
+                <Button 
+                  className="w-full font-mono text-xs uppercase tracking-widest h-10 group" 
+                  variant="secondary"
+                  onClick={handleRender}
+                  disabled={isGenerating || isMinting}
+                >
+                  {isGenerating ? (
+                    <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Rendering Engine...</>
+                  ) : (
+                    <><Play className="w-4 h-4 mr-2 group-hover:text-primary transition-colors" /> Run Simulation</>
+                  )}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className={`bg-card/50 border-primary/20 backdrop-blur transition-opacity duration-500 ${!previewData ? 'opacity-50 pointer-events-none' : 'opacity-100'}`}>
+            <CardContent className="p-6 flex flex-col gap-6">
+              <div className="flex items-center gap-2 pb-4 border-b border-border/50">
+                <Save className="w-4 h-4 text-primary" />
+                <h2 className="font-mono text-sm uppercase tracking-widest">Commit to Ledger</h2>
+              </div>
+
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="name" className="font-mono text-xs uppercase tracking-wider text-muted-foreground">Artwork Name (Optional)</Label>
+                  <Input 
+                    id="name"
+                    type="text" 
+                    value={nameInput}
+                    onChange={(e) => setNameInput(e.target.value)}
+                    className="bg-background/50 border-border/50"
+                    placeholder="Auto-generated if empty..."
+                  />
+                </div>
+
+                <Button 
+                  className="w-full font-mono text-sm uppercase tracking-widest h-12 bg-primary text-primary-foreground hover:bg-primary/90 transition-all" 
+                  onClick={handleMint}
+                  disabled={isMinting || isGenerating || !previewData || activeSeed === null}
+                >
+                  {isMinting ? (
+                    <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Minting...</>
+                  ) : (
+                    "Mint Artwork"
+                  )}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+        </div>
+
+        {/* Right Column: Visualizer */}
+        <div className="lg:col-span-8 flex flex-col gap-6">
+          <div className="relative w-full aspect-square bg-card border border-border/50 rounded-sm shadow-2xl overflow-hidden flex items-center justify-center">
+            
+            {/* Grid background pattern */}
+            <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none" />
+
+            {isGenerating ? (
+              <div className="flex flex-col items-center justify-center gap-4 text-primary animate-pulse">
+                <Hexagon className="w-12 h-12 animate-spin-slow" style={{ animationDuration: '3s' }} />
+                <span className="font-mono text-xs uppercase tracking-widest">Calculating vectors...</span>
+              </div>
+            ) : previewData ? (
+              <div className="absolute inset-0 w-full h-full p-4 md:p-8 animate-in zoom-in duration-700">
+                <div 
+                  className="w-full h-full [&>svg]:w-full [&>svg]:h-full [&>svg]:drop-shadow-[0_0_15px_rgba(var(--primary),0.2)]"
+                  dangerouslySetInnerHTML={{ __html: previewData.svg }}
+                />
+              </div>
+            ) : (
+              <div className="text-muted-foreground/50 font-mono text-sm">
+                Awaiting input seed...
+              </div>
+            )}
+          </div>
+
+          {/* Extracted Traits Panel */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {isGenerating ? (
+               Array(4).fill(0).map((_, i) => (
+                 <Skeleton key={i} className="h-16 w-full bg-card/50" />
+               ))
+            ) : previewData ? (
+              <>
+                <div className="flex flex-col bg-card/30 border border-border/30 p-3 rounded-sm font-mono text-sm">
+                  <span className="text-[10px] text-primary uppercase tracking-wider mb-1">Palette</span>
+                  <span className="truncate">{previewData.palette}</span>
+                </div>
+                {previewData.traits.slice(0, 3).map((trait, idx) => (
+                  <div key={idx} className="flex flex-col bg-card/30 border border-border/30 p-3 rounded-sm font-mono text-sm">
+                    <span className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">{trait.traitType}</span>
+                    <span className="truncate">{trait.value}</span>
+                  </div>
+                ))}
+              </>
+            ) : null}
+          </div>
+        </div>
+
+      </div>
+    </div>
+  );
+}

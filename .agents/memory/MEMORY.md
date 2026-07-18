@@ -1,0 +1,1 @@
+- [Drizzle Date vs Zod responses](api-zod-dates.md) — convert timestamp columns to ISO strings before parsing API responses with generated Zod schemas, or requests 500 at runtime.

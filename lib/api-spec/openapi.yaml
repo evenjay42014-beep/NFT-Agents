@@ -10,6 +10,10 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: artworks
+    description: Generative artwork operations
+  - name: stats
+    description: Collection statistics
 paths:
   /healthz:
     get:
@@ -24,6 +28,146 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /artworks:
+    get:
+      operationId: listArtworks
+      tags: [artworks]
+      summary: List all artworks, newest first
+      parameters:
+        - name: palette
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of artworks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Artwork"
+    post:
+      operationId: createArtwork
+      tags: [artworks]
+      summary: Generate a new artwork from a seed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArtworkInput"
+      responses:
+        "201":
+          description: Created artwork
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Artwork"
+        "409":
+          description: Seed already used
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /artworks/{id}:
+    get:
+      operationId: getArtwork
+      tags: [artworks]
+      summary: Get one artwork by id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Artwork
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Artwork"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteArtwork
+      tags: [artworks]
+      summary: Delete an artwork
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /artworks/{id}/metadata:
+    get:
+      operationId: getArtworkMetadata
+      tags: [artworks]
+      summary: Get ERC-721 style JSON metadata for an artwork
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: NFT metadata document
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NftMetadata"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /artworks/preview:
+    post:
+      operationId: previewArtwork
+      tags: [artworks]
+      summary: Render a preview of an artwork for a seed without saving it
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PreviewInput"
+      responses:
+        "200":
+          description: Rendered preview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArtworkPreview"
+  /stats/summary:
+    get:
+      operationId: getStatsSummary
+      tags: [stats]
+      summary: Collection summary stats
+      responses:
+        "200":
+          description: Summary of the collection
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatsSummary"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +177,117 @@ components:
           type: string
       required:
         - status
-
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+    ArtworkTrait:
+      type: object
+      required: [traitType, value]
+      properties:
+        traitType:
+          type: string
+        value:
+          type: string
+    Artwork:
+      type: object
+      required: [id, tokenId, name, description, seed, svg, palette, traits, createdAt]
+      properties:
+        id:
+          type: integer
+        tokenId:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        seed:
+          type: integer
+        svg:
+          type: string
+          description: Full SVG markup of the rendered artwork
+        palette:
+          type: string
+          description: Palette trait name (e.g. Aurora, Ember, Tidal)
+        traits:
+          type: array
+          items:
+            $ref: "#/components/schemas/ArtworkTrait"
+        createdAt:
+          type: string
+    ArtworkInput:
+      type: object
+      properties:
+        seed:
+          type: integer
+          description: Deterministic seed. Random if omitted.
+        name:
+          type: ["string", "null"]
+          description: Optional custom name; auto-generated if omitted.
+    PreviewInput:
+      type: object
+      required: [seed]
+      properties:
+        seed:
+          type: integer
+    ArtworkPreview:
+      type: object
+      required: [seed, svg, palette, traits]
+      properties:
+        seed:
+          type: integer
+        svg:
+          type: string
+        palette:
+          type: string
+        traits:
+          type: array
+          items:
+            $ref: "#/components/schemas/ArtworkTrait"
+    NftMetadata:
+      type: object
+      required: [name, description, image, attributes]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        image:
+          type: string
+          description: Data URI of the SVG image
+        attributes:
+          type: array
+          items:
+            $ref: "#/components/schemas/NftMetadataAttribute"
+    NftMetadataAttribute:
+      type: object
+      required: [trait_type, value]
+      properties:
+        trait_type:
+          type: string
+        value:
+          type: string
+    StatsSummary:
+      type: object
+      required: [totalArtworks, paletteBreakdown, latestTokenId, uniqueSeeds]
+      properties:
+        totalArtworks:
+          type: integer
+        latestTokenId:
+          type: ["integer", "null"]
+        uniqueSeeds:
+          type: integer
+        paletteBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/PaletteCount"
+    PaletteCount:
+      type: object
+      required: [palette, count]
+      properties:
+        palette:
+          type: string
+        count:
+          type: integer
