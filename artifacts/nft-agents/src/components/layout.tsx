@@ -20,6 +20,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <Link href="/" className={`${location === "/" ? "text-primary" : "text-muted-foreground hover:text-foreground"} transition-colors py-2 outline-none`}>
               Gallery
             </Link>
+            <Link href="/swarm" className={`${location === "/swarm" ? "text-primary" : "text-muted-foreground hover:text-foreground"} transition-colors py-2 outline-none`}>
+              Swarm
+            </Link>
             <Link href="/generate" className={`${location === "/generate" ? "text-primary" : "text-muted-foreground hover:text-foreground"} transition-colors py-2 outline-none flex items-center gap-2`}>
               <Sparkles className="h-3 w-3" />
               Studio

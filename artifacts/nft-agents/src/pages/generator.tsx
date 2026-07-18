@@ -1,8 +1,17 @@
 import { useState, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
-import { usePreviewArtwork, useCreateArtwork, getListArtworksQueryKey, getGetStatsSummaryQueryKey } from "@workspace/api-client-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { usePreviewArtwork, useCreateArtwork, useGetArtworkEvaluation, getListArtworksQueryKey, getGetStatsSummaryQueryKey, getListEvaluationsQueryKey, getGetSwarmStateQueryKey, getGetArtworkEvaluationQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Dices, Play, Save, Loader2, Cpu, Fingerprint, Hexagon } from "lucide-react";
+import { Link } from "wouter";
+import { Dices, Play, Save, Loader2, Cpu, Fingerprint, Hexagon, BrainCircuit } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,6 +31,14 @@ export default function GeneratorPage() {
   
   // Track the seed currently being previewed
   const [activeSeed, setActiveSeed] = useState<number | null>(null);
+  
+  // Track successful mint to show verdict
+  const [mintedTokenId, setMintedTokenId] = useState<number | null>(null);
+  const [mintedArtworkId, setMintedArtworkId] = useState<number | null>(null);
+
+  const { data: mintedEvaluation, isLoading: evalLoading } = useGetArtworkEvaluation(mintedArtworkId || 0, {
+    query: { enabled: !!mintedArtworkId, retry: false, queryKey: getGetArtworkEvaluationQueryKey(mintedArtworkId || 0) }
+  });
 
   const previewMutation = usePreviewArtwork();
   
@@ -29,9 +46,12 @@ export default function GeneratorPage() {
     mutation: {
       onSuccess: (data) => {
         toast.success(`Successfully minted Token #${data.tokenId}`);
+        setMintedTokenId(data.tokenId);
+        setMintedArtworkId(data.id);
         queryClient.invalidateQueries({ queryKey: getListArtworksQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetStatsSummaryQueryKey() });
-        setLocation(`/artwork/${data.id}`);
+        queryClient.invalidateQueries({ queryKey: getListEvaluationsQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetSwarmStateQueryKey() });
       },
       onError: (err: any) => {
         // 409 means seed already exists
@@ -100,6 +120,70 @@ export default function GeneratorPage() {
           Every seed produces a mathematically unique output. Preview the render, then mint it to the collection.
         </p>
       </div>
+
+      <Dialog open={!!mintedTokenId} onOpenChange={(open) => {
+        if (!open) {
+          setMintedTokenId(null);
+          setMintedArtworkId(null);
+        }
+      }}>
+        <DialogContent className="border-primary/20 bg-background/95 backdrop-blur-xl sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-light text-2xl">Token #{mintedTokenId} Minted</DialogTitle>
+            <DialogDescription className="font-mono text-xs">
+              The Swarm has evaluated the artwork and reached a consensus.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="py-6">
+            {evalLoading ? (
+              <div className="flex flex-col items-center justify-center gap-4">
+                <BrainCircuit className="w-8 h-8 text-primary animate-pulse" />
+                <span className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Agents calculating consensus...</span>
+              </div>
+            ) : mintedEvaluation ? (
+              <div className="flex flex-col gap-6">
+                <div className="flex items-center justify-between border-b border-border/50 pb-4">
+                  <span className="font-mono text-sm uppercase tracking-widest text-muted-foreground">Verdict</span>
+                  <Badge variant="outline" className={`font-mono text-sm px-3 py-1 ${mintedEvaluation.consensus === 'SELL' ? 'text-primary border-primary bg-primary/10' : mintedEvaluation.consensus === 'LIST_HIGH' ? 'text-blue-400 border-blue-400/50 bg-blue-400/10' : 'text-muted-foreground border-border'}`}>
+                    {mintedEvaluation.consensus.replace('_', ' ')}
+                  </Badge>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-1">
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Suggested Price</span>
+                    <span className="font-mono text-lg text-primary">{mintedEvaluation.suggestedPriceEth.toFixed(3)} ETH</span>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Market Status</span>
+                    <span className="font-mono text-lg">{mintedEvaluation.listed ? 'AUTO-LISTED' : 'HELD'}</span>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="text-center font-mono text-sm text-muted-foreground">
+                Evaluation results pending...
+              </div>
+            )}
+          </div>
+          
+          <DialogFooter className="sm:justify-between">
+            <Button 
+              variant="outline" 
+              onClick={() => {
+                setMintedTokenId(null);
+                setMintedArtworkId(null);
+              }}
+              className="font-mono text-xs uppercase tracking-widest"
+            >
+              Continue Minting
+            </Button>
+            <Button asChild className="font-mono text-xs uppercase tracking-widest">
+              <Link href={`/artwork/${mintedArtworkId}`}>View Details</Link>
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
         

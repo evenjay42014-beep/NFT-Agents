@@ -6,15 +6,24 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './agentVote';
+export * from './agentVoteVote';
 export * from './artwork';
 export * from './artworkInput';
 export * from './artworkPreview';
 export * from './artworkTrait';
+export * from './consensusCount';
 export * from './errorResponse';
+export * from './evaluation';
+export * from './evaluationConsensus';
 export * from './healthStatus';
 export * from './listArtworksParams';
 export * from './nftMetadata';
 export * from './nftMetadataAttribute';
 export * from './paletteCount';
 export * from './previewInput';
+export * from './saleRecord';
+export * from './saleRecordStatus';
 export * from './statsSummary';
+export * from './swarmState';
+export * from './traitWeight';

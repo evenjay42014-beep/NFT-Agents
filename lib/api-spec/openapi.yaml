@@ -14,6 +14,8 @@ tags:
     description: Generative artwork operations
   - name: stats
     description: Collection statistics
+  - name: swarm
+    description: Agent swarm evaluations and state
 paths:
   /healthz:
     get:
@@ -156,6 +158,56 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ArtworkPreview"
+  /artworks/{id}/evaluation:
+    get:
+      operationId: getArtworkEvaluation
+      tags: [swarm]
+      summary: Get the agent swarm evaluation for an artwork
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Swarm evaluation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Evaluation"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /evaluations:
+    get:
+      operationId: listEvaluations
+      tags: [swarm]
+      summary: List all swarm evaluations, newest first
+      responses:
+        "200":
+          description: List of evaluations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Evaluation"
+  /swarm/state:
+    get:
+      operationId: getSwarmState
+      tags: [swarm]
+      summary: Current agent swarm state (physiology learning, sales, agents)
+      responses:
+        "200":
+          description: Swarm state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SwarmState"
   /stats/summary:
     get:
       operationId: getStatsSummary
@@ -283,6 +335,139 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/PaletteCount"
+    AgentVote:
+      type: object
+      required: [agent, vote, confidence, reason]
+      properties:
+        agent:
+          type: string
+          description: Agent name (ArtAgent, PhysiologyAgent, PricingAgent, SentimentAgent, MarketAgent)
+        vote:
+          type: string
+          enum: [SELL, LIST_HIGH, HOLD]
+        confidence:
+          type: number
+        reason:
+          type: string
+    Evaluation:
+      type: object
+      required:
+        [
+          artworkId,
+          tokenId,
+          votes,
+          consensus,
+          appealScore,
+          suggestedPriceEth,
+          highConfVotes,
+          marketStress,
+          listed,
+          sold,
+          soldPriceEth,
+          createdAt,
+        ]
+      properties:
+        artworkId:
+          type: integer
+        tokenId:
+          type: integer
+        votes:
+          type: array
+          items:
+            $ref: "#/components/schemas/AgentVote"
+        consensus:
+          type: string
+          enum: [SELL, LIST_HIGH, HOLD]
+        appealScore:
+          type: number
+        suggestedPriceEth:
+          type: number
+        highConfVotes:
+          type: integer
+          description: Number of votes passing the 0.75 confidence threshold
+        marketStress:
+          type: number
+          description: Physiology agent cortisol level at evaluation time
+        listed:
+          type: boolean
+          description: Whether the swarm auto-listed the piece (SELL consensus)
+        sold:
+          type: boolean
+        soldPriceEth:
+          type: ["number", "null"]
+        createdAt:
+          type: string
+    TraitWeight:
+      type: object
+      required: [trait, weight]
+      properties:
+        trait:
+          type: string
+        weight:
+          type: number
+    SaleRecord:
+      type: object
+      required: [artworkId, tokenId, priceEth, status]
+      properties:
+        artworkId:
+          type: integer
+        tokenId:
+          type: integer
+        priceEth:
+          type: number
+        status:
+          type: string
+          enum: [listed, sold]
+    SwarmState:
+      type: object
+      required:
+        [
+          agents,
+          marketStress,
+          traitWeights,
+          totalEvaluations,
+          totalListed,
+          totalSold,
+          totalVolumeEth,
+          consensusBreakdown,
+          recentSales,
+        ]
+      properties:
+        agents:
+          type: array
+          items:
+            type: string
+        marketStress:
+          type: number
+          description: Physiology agent cortisol (8-35, lower is calmer)
+        traitWeights:
+          type: array
+          items:
+            $ref: "#/components/schemas/TraitWeight"
+        totalEvaluations:
+          type: integer
+        totalListed:
+          type: integer
+        totalSold:
+          type: integer
+        totalVolumeEth:
+          type: number
+        consensusBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConsensusCount"
+        recentSales:
+          type: array
+          items:
+            $ref: "#/components/schemas/SaleRecord"
+    ConsensusCount:
+      type: object
+      required: [consensus, count]
+      properties:
+        consensus:
+          type: string
+        count:
+          type: integer
     PaletteCount:
       type: object
       required: [palette, count]

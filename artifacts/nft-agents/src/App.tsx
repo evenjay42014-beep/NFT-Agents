@@ -8,6 +8,7 @@ import { Layout } from '@/components/layout';
 import GalleryPage from '@/pages/gallery';
 import GeneratorPage from '@/pages/generator';
 import ArtworkDetailPage from '@/pages/artwork-detail';
+import SwarmPage from '@/pages/swarm';
 
 const queryClient = new QueryClient();
 
@@ -17,6 +18,7 @@ function Router() {
       <Switch>
         <Route path="/" component={GalleryPage} />
         <Route path="/generate" component={GeneratorPage} />
+        <Route path="/swarm" component={SwarmPage} />
         <Route path="/artwork/:id" component={ArtworkDetailPage} />
         <Route component={NotFound} />
       </Switch>

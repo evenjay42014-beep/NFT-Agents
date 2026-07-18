@@ -79,6 +79,89 @@ export interface StatsSummary {
   paletteBreakdown: PaletteCount[];
 }
 
+export type AgentVoteVote = typeof AgentVoteVote[keyof typeof AgentVoteVote];
+
+
+export const AgentVoteVote = {
+  SELL: 'SELL',
+  LIST_HIGH: 'LIST_HIGH',
+  HOLD: 'HOLD',
+} as const;
+
+export interface AgentVote {
+  /** Agent name (ArtAgent, PhysiologyAgent, PricingAgent, SentimentAgent, MarketAgent) */
+  agent: string;
+  vote: AgentVoteVote;
+  confidence: number;
+  reason: string;
+}
+
+export type EvaluationConsensus = typeof EvaluationConsensus[keyof typeof EvaluationConsensus];
+
+
+export const EvaluationConsensus = {
+  SELL: 'SELL',
+  LIST_HIGH: 'LIST_HIGH',
+  HOLD: 'HOLD',
+} as const;
+
+export interface Evaluation {
+  artworkId: number;
+  tokenId: number;
+  votes: AgentVote[];
+  consensus: EvaluationConsensus;
+  appealScore: number;
+  suggestedPriceEth: number;
+  /** Number of votes passing the 0.75 confidence threshold */
+  highConfVotes: number;
+  /** Physiology agent cortisol level at evaluation time */
+  marketStress: number;
+  /** Whether the swarm auto-listed the piece (SELL consensus) */
+  listed: boolean;
+  sold: boolean;
+  /** @nullable */
+  soldPriceEth: number | null;
+  createdAt: string;
+}
+
+export interface TraitWeight {
+  trait: string;
+  weight: number;
+}
+
+export type SaleRecordStatus = typeof SaleRecordStatus[keyof typeof SaleRecordStatus];
+
+
+export const SaleRecordStatus = {
+  listed: 'listed',
+  sold: 'sold',
+} as const;
+
+export interface SaleRecord {
+  artworkId: number;
+  tokenId: number;
+  priceEth: number;
+  status: SaleRecordStatus;
+}
+
+export interface ConsensusCount {
+  consensus: string;
+  count: number;
+}
+
+export interface SwarmState {
+  agents: string[];
+  /** Physiology agent cortisol (8-35, lower is calmer) */
+  marketStress: number;
+  traitWeights: TraitWeight[];
+  totalEvaluations: number;
+  totalListed: number;
+  totalSold: number;
+  totalVolumeEth: number;
+  consensusBreakdown: ConsensusCount[];
+  recentSales: SaleRecord[];
+}
+
 export type ListArtworksParams = {
 palette?: string;
 };

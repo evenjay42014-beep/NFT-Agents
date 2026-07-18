@@ -1,6 +1,18 @@
-import { useGetArtwork, useGetArtworkMetadata, useDeleteArtwork, getListArtworksQueryKey, getGetStatsSummaryQueryKey, getGetArtworkQueryKey, getGetArtworkMetadataQueryKey } from "@workspace/api-client-react";
+import { 
+  useGetArtwork, 
+  useGetArtworkMetadata, 
+  useGetArtworkEvaluation,
+  useDeleteArtwork, 
+  getListArtworksQueryKey, 
+  getGetStatsSummaryQueryKey, 
+  getGetArtworkQueryKey, 
+  getGetArtworkMetadataQueryKey,
+  getGetArtworkEvaluationQueryKey,
+  getListEvaluationsQueryKey,
+  getGetSwarmStateQueryKey
+} from "@workspace/api-client-react";
 import { useParams, Link, useLocation } from "wouter";
-import { ArrowLeft, Copy, Check, Trash2, Code2, Tag, Box, Fingerprint } from "lucide-react";
+import { ArrowLeft, Copy, Check, Trash2, Code2, Tag, Box, Fingerprint, BrainCircuit, Activity, LineChart, Coins } from "lucide-react";
 import { useState, useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -40,12 +52,18 @@ export default function ArtworkDetailPage() {
     query: { enabled: !!artworkId, queryKey: getGetArtworkMetadataQueryKey(artworkId) }
   });
 
+  const { data: evaluation, isLoading: evaluationLoading } = useGetArtworkEvaluation(artworkId, {
+    query: { enabled: !!artworkId, queryKey: getGetArtworkEvaluationQueryKey(artworkId), retry: false }
+  });
+
   const deleteMutation = useDeleteArtwork({
     mutation: {
       onSuccess: () => {
         toast.success("Artwork burned from collection");
         queryClient.invalidateQueries({ queryKey: getListArtworksQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetStatsSummaryQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getListEvaluationsQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetSwarmStateQueryKey() });
         setLocation("/");
       },
       onError: () => {
@@ -159,8 +177,9 @@ export default function ArtworkDetailPage() {
               </div>
 
               <Tabs defaultValue="traits" className="w-full mt-4">
-                <TabsList className="w-full grid grid-cols-2 mb-6 bg-card/50 border border-border">
+                <TabsList className="w-full grid grid-cols-3 mb-6 bg-card/50 border border-border">
                   <TabsTrigger value="traits" className="font-mono text-xs uppercase tracking-widest data-[state=active]:bg-background">Traits</TabsTrigger>
+                  <TabsTrigger value="swarm" className="font-mono text-xs uppercase tracking-widest data-[state=active]:bg-background">Swarm</TabsTrigger>
                   <TabsTrigger value="metadata" className="font-mono text-xs uppercase tracking-widest data-[state=active]:bg-background">Metadata</TabsTrigger>
                 </TabsList>
                 
@@ -197,6 +216,88 @@ export default function ArtworkDetailPage() {
                       </div>
                     ))}
                   </div>
+                </TabsContent>
+
+                <TabsContent value="swarm" className="space-y-6 animate-in fade-in">
+                  {evaluationLoading ? (
+                    <div className="space-y-4">
+                      <Skeleton className="h-24 w-full" />
+                      <Skeleton className="h-48 w-full" />
+                    </div>
+                  ) : evaluation ? (
+                    <>
+                      {/* Swarm Verdict Header */}
+                      <div className="flex flex-col gap-4 bg-card/30 border border-border p-4 rounded-sm">
+                        <div className="flex items-center justify-between border-b border-border/50 pb-4">
+                          <div className="flex items-center gap-2">
+                            <BrainCircuit className="w-5 h-5 text-primary" />
+                            <h3 className="font-mono text-sm uppercase tracking-widest text-muted-foreground">Consensus Verdict</h3>
+                          </div>
+                          <Badge variant="outline" className={`font-mono text-sm px-3 py-1 ${evaluation.consensus === 'SELL' ? 'text-primary border-primary bg-primary/10' : evaluation.consensus === 'LIST_HIGH' ? 'text-blue-400 border-blue-400/50 bg-blue-400/10' : 'text-muted-foreground border-border'}`}>
+                            {evaluation.consensus.replace('_', ' ')}
+                          </Badge>
+                        </div>
+                        
+                        <div className="grid grid-cols-2 gap-4">
+                          <div className="flex flex-col gap-1">
+                            <span className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                              <LineChart className="w-3 h-3" /> Appeal Score
+                            </span>
+                            <span className="font-mono text-lg">{(evaluation.appealScore * 100).toFixed(1)}%</span>
+                          </div>
+                          <div className="flex flex-col gap-1">
+                            <span className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                              <Coins className="w-3 h-3" /> Suggested Price
+                            </span>
+                            <span className="font-mono text-lg text-primary">{evaluation.suggestedPriceEth.toFixed(3)} ETH</span>
+                          </div>
+                          <div className="flex flex-col gap-1">
+                            <span className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                              <Activity className="w-3 h-3" /> Market Cortisol
+                            </span>
+                            <span className="font-mono text-lg">{evaluation.marketStress.toFixed(1)}</span>
+                          </div>
+                          <div className="flex flex-col gap-1">
+                            <span className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                              <Tag className="w-3 h-3" /> Market Status
+                            </span>
+                            {evaluation.sold ? (
+                              <span className="font-mono text-sm text-primary flex items-center gap-2">SOLD ({evaluation.soldPriceEth?.toFixed(3)} ETH)</span>
+                            ) : evaluation.listed ? (
+                              <span className="font-mono text-sm text-blue-400">LISTED</span>
+                            ) : (
+                              <span className="font-mono text-sm text-muted-foreground">HOLDING</span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Agent Votes */}
+                      <div className="flex flex-col gap-3">
+                        <h4 className="font-mono text-xs uppercase tracking-widest text-muted-foreground mb-1">Agent Logs</h4>
+                        {evaluation.votes.map((vote, idx) => (
+                          <div key={idx} className="flex flex-col gap-2 p-3 bg-card/20 border border-border/30 rounded-sm">
+                            <div className="flex items-center justify-between">
+                              <span className="font-mono text-sm font-medium">{vote.agent}</span>
+                              <div className="flex items-center gap-3">
+                                <span className="font-mono text-[10px] text-muted-foreground uppercase tracking-widest">Conf: {(vote.confidence * 100).toFixed(0)}%</span>
+                                <Badge variant="outline" className={`font-mono text-[10px] ${vote.vote === 'SELL' ? 'text-primary border-primary/50' : vote.vote === 'LIST_HIGH' ? 'text-blue-400 border-blue-400/50' : 'text-muted-foreground border-border/50'}`}>
+                                  {vote.vote}
+                                </Badge>
+                              </div>
+                            </div>
+                            <p className="font-mono text-xs text-muted-foreground/80 leading-relaxed border-l-2 border-border/50 pl-2">
+                              {vote.reason}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  ) : (
+                    <div className="text-muted-foreground font-mono text-sm p-8 text-center bg-card/20 border border-dashed border-border/50 rounded-sm">
+                      Swarm evaluation not found for this artwork.
+                    </div>
+                  )}
                 </TabsContent>
 
                 <TabsContent value="metadata" className="animate-in fade-in">

@@ -20,6 +20,7 @@ import {
   artworkName,
   svgToDataUri,
 } from "../lib/artGenerator";
+import { evaluateArtwork } from "../lib/swarmEngine";
 
 const router: IRouter = Router();
 
@@ -75,20 +76,26 @@ router.post("/artworks", async (req, res): Promise<void> => {
   const art = generateArt(seed);
   const name = parsed.data.name?.trim() || artworkName(tokenId);
 
-  const [row] = await db
-    .insert(artworksTable)
-    .values({
-      tokenId,
-      name,
-      description: art.description,
-      seed,
-      svg: art.svg,
-      palette: art.palette,
-      traits: art.traits,
-    })
-    .returning();
+  // Mint + swarm evaluation succeed or fail as one unit
+  const row = await db.transaction(async (tx) => {
+    const [inserted] = await tx
+      .insert(artworksTable)
+      .values({
+        tokenId,
+        name,
+        description: art.description,
+        seed,
+        svg: art.svg,
+        palette: art.palette,
+        traits: art.traits,
+      })
+      .returning();
 
-  res.status(201).json(CreateArtworkResponse.parse(toApi(row!)));
+    await evaluateArtwork(tx, inserted!.id, tokenId);
+    return inserted!;
+  });
+
+  res.status(201).json(CreateArtworkResponse.parse(toApi(row)));
 });
 
 router.post("/artworks/preview", async (req, res): Promise<void> => {

@@ -24,11 +24,13 @@ import type {
   ArtworkInput,
   ArtworkPreview,
   ErrorResponse,
+  Evaluation,
   HealthStatus,
   ListArtworksParams,
   NftMetadata,
   PreviewInput,
-  StatsSummary
+  StatsSummary,
+  SwarmState
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -586,6 +588,237 @@ export const usePreviewArtwork = <TError = ErrorType<unknown>,
       > => {
       return useMutation(getPreviewArtworkMutationOptions(options));
     }
+
+export const getGetArtworkEvaluationUrl = (id: number,) => {
+
+
+
+
+  return `/api/artworks/${id}/evaluation`
+}
+
+/**
+ * @summary Get the agent swarm evaluation for an artwork
+ */
+export const getArtworkEvaluation = async (id: number, options?: RequestInit): Promise<Evaluation> => {
+
+  return customFetch<Evaluation>(getGetArtworkEvaluationUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetArtworkEvaluationQueryKey = (id: number,) => {
+    return [
+    `/api/artworks/${id}/evaluation`
+    ] as const;
+    }
+
+
+export const getGetArtworkEvaluationQueryOptions = <TData = Awaited<ReturnType<typeof getArtworkEvaluation>>, TError = ErrorType<ErrorResponse>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getArtworkEvaluation>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetArtworkEvaluationQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getArtworkEvaluation>>> = ({ signal }) => getArtworkEvaluation(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getArtworkEvaluation>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetArtworkEvaluationQueryResult = NonNullable<Awaited<ReturnType<typeof getArtworkEvaluation>>>
+export type GetArtworkEvaluationQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Get the agent swarm evaluation for an artwork
+ */
+
+export function useGetArtworkEvaluation<TData = Awaited<ReturnType<typeof getArtworkEvaluation>>, TError = ErrorType<ErrorResponse>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getArtworkEvaluation>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetArtworkEvaluationQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListEvaluationsUrl = () => {
+
+
+
+
+  return `/api/evaluations`
+}
+
+/**
+ * @summary List all swarm evaluations, newest first
+ */
+export const listEvaluations = async ( options?: RequestInit): Promise<Evaluation[]> => {
+
+  return customFetch<Evaluation[]>(getListEvaluationsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListEvaluationsQueryKey = () => {
+    return [
+    `/api/evaluations`
+    ] as const;
+    }
+
+
+export const getListEvaluationsQueryOptions = <TData = Awaited<ReturnType<typeof listEvaluations>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listEvaluations>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListEvaluationsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listEvaluations>>> = ({ signal }) => listEvaluations({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listEvaluations>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListEvaluationsQueryResult = NonNullable<Awaited<ReturnType<typeof listEvaluations>>>
+export type ListEvaluationsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List all swarm evaluations, newest first
+ */
+
+export function useListEvaluations<TData = Awaited<ReturnType<typeof listEvaluations>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listEvaluations>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListEvaluationsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetSwarmStateUrl = () => {
+
+
+
+
+  return `/api/swarm/state`
+}
+
+/**
+ * @summary Current agent swarm state (physiology learning, sales, agents)
+ */
+export const getSwarmState = async ( options?: RequestInit): Promise<SwarmState> => {
+
+  return customFetch<SwarmState>(getGetSwarmStateUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSwarmStateQueryKey = () => {
+    return [
+    `/api/swarm/state`
+    ] as const;
+    }
+
+
+export const getGetSwarmStateQueryOptions = <TData = Awaited<ReturnType<typeof getSwarmState>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSwarmState>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSwarmStateQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSwarmState>>> = ({ signal }) => getSwarmState({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSwarmState>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetSwarmStateQueryResult = NonNullable<Awaited<ReturnType<typeof getSwarmState>>>
+export type GetSwarmStateQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Current agent swarm state (physiology learning, sales, agents)
+ */
+
+export function useGetSwarmState<TData = Awaited<ReturnType<typeof getSwarmState>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSwarmState>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetSwarmStateQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getGetStatsSummaryUrl = () => {
 

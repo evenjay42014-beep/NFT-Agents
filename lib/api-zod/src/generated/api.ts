@@ -135,6 +135,86 @@ export const PreviewArtworkResponse = zod.object({
 
 
 /**
+ * @summary Get the agent swarm evaluation for an artwork
+ */
+export const GetArtworkEvaluationParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const GetArtworkEvaluationResponse = zod.object({
+  "artworkId": zod.number(),
+  "tokenId": zod.number(),
+  "votes": zod.array(zod.object({
+  "agent": zod.string().describe('Agent name (ArtAgent, PhysiologyAgent, PricingAgent, SentimentAgent, MarketAgent)'),
+  "vote": zod.enum(['SELL', 'LIST_HIGH', 'HOLD']),
+  "confidence": zod.number(),
+  "reason": zod.string()
+})),
+  "consensus": zod.enum(['SELL', 'LIST_HIGH', 'HOLD']),
+  "appealScore": zod.number(),
+  "suggestedPriceEth": zod.number(),
+  "highConfVotes": zod.number().describe('Number of votes passing the 0.75 confidence threshold'),
+  "marketStress": zod.number().describe('Physiology agent cortisol level at evaluation time'),
+  "listed": zod.boolean().describe('Whether the swarm auto-listed the piece (SELL consensus)'),
+  "sold": zod.boolean(),
+  "soldPriceEth": zod.number().nullable(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary List all swarm evaluations, newest first
+ */
+export const ListEvaluationsResponseItem = zod.object({
+  "artworkId": zod.number(),
+  "tokenId": zod.number(),
+  "votes": zod.array(zod.object({
+  "agent": zod.string().describe('Agent name (ArtAgent, PhysiologyAgent, PricingAgent, SentimentAgent, MarketAgent)'),
+  "vote": zod.enum(['SELL', 'LIST_HIGH', 'HOLD']),
+  "confidence": zod.number(),
+  "reason": zod.string()
+})),
+  "consensus": zod.enum(['SELL', 'LIST_HIGH', 'HOLD']),
+  "appealScore": zod.number(),
+  "suggestedPriceEth": zod.number(),
+  "highConfVotes": zod.number().describe('Number of votes passing the 0.75 confidence threshold'),
+  "marketStress": zod.number().describe('Physiology agent cortisol level at evaluation time'),
+  "listed": zod.boolean().describe('Whether the swarm auto-listed the piece (SELL consensus)'),
+  "sold": zod.boolean(),
+  "soldPriceEth": zod.number().nullable(),
+  "createdAt": zod.string()
+})
+export const ListEvaluationsResponse = zod.array(ListEvaluationsResponseItem)
+
+
+/**
+ * @summary Current agent swarm state (physiology learning, sales, agents)
+ */
+export const GetSwarmStateResponse = zod.object({
+  "agents": zod.array(zod.string()),
+  "marketStress": zod.number().describe('Physiology agent cortisol (8-35, lower is calmer)'),
+  "traitWeights": zod.array(zod.object({
+  "trait": zod.string(),
+  "weight": zod.number()
+})),
+  "totalEvaluations": zod.number(),
+  "totalListed": zod.number(),
+  "totalSold": zod.number(),
+  "totalVolumeEth": zod.number(),
+  "consensusBreakdown": zod.array(zod.object({
+  "consensus": zod.string(),
+  "count": zod.number()
+})),
+  "recentSales": zod.array(zod.object({
+  "artworkId": zod.number(),
+  "tokenId": zod.number(),
+  "priceEth": zod.number(),
+  "status": zod.enum(['listed', 'sold'])
+}))
+})
+
+
+/**
  * @summary Collection summary stats
  */
 export const GetStatsSummaryResponse = zod.object({
