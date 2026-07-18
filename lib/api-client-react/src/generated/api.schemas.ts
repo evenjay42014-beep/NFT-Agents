@@ -100,6 +100,19 @@ export const HyperrealInputStyle = {
   cartoon: 'cartoon',
 } as const;
 
+/**
+ * What to generate — a portrait ("pfp"), a landscape, a creature, or a full scene
+ */
+export type HyperrealInputCategory = typeof HyperrealInputCategory[keyof typeof HyperrealInputCategory];
+
+
+export const HyperrealInputCategory = {
+  pfp: 'pfp',
+  landscape: 'landscape',
+  creature: 'creature',
+  scene: 'scene',
+} as const;
+
 export interface HyperrealInput {
   /**
      * Description of the desired portrait, e.g. "blonde hair, blue eyes, leather jacket, cosmic background"
@@ -114,6 +127,8 @@ export interface HyperrealInput {
   name?: string | null;
   /** Visual style — photorealistic ("hyperreal") or stylized cute ("cartoon") */
   style?: HyperrealInputStyle;
+  /** What to generate — a portrait ("pfp"), a landscape, a creature, or a full scene */
+  category?: HyperrealInputCategory;
 }
 
 /**

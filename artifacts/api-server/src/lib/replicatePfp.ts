@@ -19,13 +19,43 @@ function token(): string {
 }
 
 export type PfpStyle = "hyperreal" | "cartoon";
+export type PfpCategory = "pfp" | "landscape" | "creature" | "scene";
 
-// Mirrors the source's gen3_prompt templates (hyperreal + cartoon style toggle).
-export function buildHyperrealPrompt(userPrompt: string, style: PfpStyle = "hyperreal"): string {
+// Subject phrases per category, tuned separately for each style.
+const CATEGORY_SUBJECTS: Record<PfpCategory, { hyperreal: string; cartoon: string; detail: string }> = {
+  pfp: {
+    hyperreal: "PFP portrait, ultra-detailed face",
+    cartoon: "PFP portrait",
+    detail: "lifelike skin texture, realistic eyes, professional studio photography",
+  },
+  landscape: {
+    hyperreal: "landscape vista, sweeping composition",
+    cartoon: "landscape scenery",
+    detail: "atmospheric depth, golden-hour light, National Geographic quality",
+  },
+  creature: {
+    hyperreal: "fantastical creature, full-body view",
+    cartoon: "creature character",
+    detail: "detailed textures, anatomically convincing, dramatic rim lighting",
+  },
+  scene: {
+    hyperreal: "cinematic scene, rich environment",
+    cartoon: "illustrated scene",
+    detail: "film-still composition, volumetric light, depth of field",
+  },
+};
+
+// Mirrors the source's gen3_prompt templates (style toggle + generation category).
+export function buildHyperrealPrompt(
+  userPrompt: string,
+  style: PfpStyle = "hyperreal",
+  category: PfpCategory = "pfp",
+): string {
+  const subject = CATEGORY_SUBJECTS[category];
   if (style === "cartoon") {
-    return `cartoonish cute PFP portrait, stylized, vibrant colors, ${userPrompt}, clean bold outlines, expressive face, playful character design`;
+    return `cartoonish cute ${subject.cartoon}, stylized, vibrant colors, ${userPrompt}, clean bold outlines, expressive and playful design`;
   }
-  return `hyperrealistic photorealistic PFP portrait, ultra-detailed face, cinematic lighting, ${userPrompt}, high resolution, 8k, intricate details, lifelike skin texture, realistic eyes, professional studio photography`;
+  return `hyperrealistic photorealistic ${subject.hyperreal}, cinematic lighting, ${userPrompt}, high resolution, 8k, intricate details, ${subject.detail}`;
 }
 
 interface Prediction {
@@ -53,11 +83,15 @@ async function pollPrediction(id: string): Promise<Prediction> {
  * Generates a hyperreal AI portrait and returns it wrapped in an SVG
  * (base64-embedded raster) so it flows through the existing SVG pipeline.
  */
-export async function generateHyperrealPfp(userPrompt: string, style: PfpStyle = "hyperreal"): Promise<{
+export async function generateHyperrealPfp(
+  userPrompt: string,
+  style: PfpStyle = "hyperreal",
+  category: PfpCategory = "pfp",
+): Promise<{
   svg: string;
   fullPrompt: string;
 }> {
-  const fullPrompt = buildHyperrealPrompt(userPrompt, style);
+  const fullPrompt = buildHyperrealPrompt(userPrompt, style, category);
 
   const createRes = await fetch(`${REPLICATE_API}/models/${MODEL_PATH}/predictions`, {
     method: "POST",

@@ -239,11 +239,12 @@ router.post("/artworks/hyperreal", async (req, res): Promise<void> => {
 
   const userPrompt = parsed.data.prompt.trim();
   const style = parsed.data.style ?? "hyperreal";
+  const category = parsed.data.category ?? "pfp";
   let generated: Awaited<ReturnType<typeof generateHyperrealPfp>>;
   hyperrealInFlight = true;
   hyperrealCalls.push({ ip, at: Date.now() });
   try {
-    generated = await generateHyperrealPfp(userPrompt, style);
+    generated = await generateHyperrealPfp(userPrompt, style, category);
   } catch (err) {
     res.status(502).json({
       error: `AI generation failed — nothing was minted. ${err instanceof Error ? err.message : String(err)}`,
@@ -253,13 +254,15 @@ router.post("/artworks/hyperreal", async (req, res): Promise<void> => {
     hyperrealInFlight = false;
   }
 
+  const categoryLabel = { pfp: "PFP", landscape: "Landscape", creature: "Creature", scene: "Scene" }[category];
   const description =
     style === "cartoon"
-      ? `A cartoonish AI portrait generated from the prompt "${userPrompt}" — stylized, vibrant colors, playful character design.`
-      : `A hyperreal AI portrait generated from the prompt "${userPrompt}" — photorealistic detail, cinematic lighting, studio-grade rendering.`;
+      ? `A cartoonish AI ${categoryLabel.toLowerCase()} generated from the prompt "${userPrompt}" — stylized, vibrant colors, playful design.`
+      : `A hyperreal AI ${categoryLabel.toLowerCase()} generated from the prompt "${userPrompt}" — photorealistic detail, cinematic lighting, studio-grade rendering.`;
   const traits = [
-    { traitType: "Character", value: style === "cartoon" ? "Cartoon PFP" : "Hyperreal PFP" },
+    { traitType: "Character", value: `${style === "cartoon" ? "Cartoon" : "Hyperreal"} ${categoryLabel}` },
     { traitType: "Style", value: style === "cartoon" ? "Cartoonish" : "Hyper-Realistic" },
+    { traitType: "Category", value: categoryLabel },
     { traitType: "Engine", value: "Replicate FLUX" },
     { traitType: "Prompt", value: userPrompt.slice(0, 80) },
   ];
@@ -293,12 +296,12 @@ router.post("/artworks/hyperreal", async (req, res): Promise<void> => {
     return;
   }
   const tokenId = reserved.tokenId;
-  const name = parsed.data.name?.trim() || (style === "cartoon" ? `Cartoon PFP #${tokenId}` : `Hyperreal PFP #${tokenId}`);
+  const name = parsed.data.name?.trim() || `${style === "cartoon" ? "Cartoon" : "Hyperreal"} ${categoryLabel} #${tokenId}`;
 
   let imageIpfs: string;
   let metadataIpfs: string;
   try {
-    imageIpfs = await uploadToIpfs(`hyperreal_pfp_${tokenId}.svg`, generated.svg, "image/svg+xml");
+    imageIpfs = await uploadToIpfs(`ai_${style}_${category}_${tokenId}.svg`, generated.svg, "image/svg+xml");
     const metadata = buildErc721Metadata({
       name,
       description,

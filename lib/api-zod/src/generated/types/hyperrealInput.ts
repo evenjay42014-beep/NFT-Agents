@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { HyperrealInputCategory } from './hyperrealInputCategory';
 import type { HyperrealInputStyle } from './hyperrealInputStyle';
 
 export interface HyperrealInput {
@@ -21,4 +22,6 @@ export interface HyperrealInput {
   name?: string | null;
   /** Visual style — photorealistic ("hyperreal") or stylized cute ("cartoon") */
   style?: HyperrealInputStyle;
+  /** What to generate — a portrait ("pfp"), a landscape, a creature, or a full scene */
+  category?: HyperrealInputCategory;
 }

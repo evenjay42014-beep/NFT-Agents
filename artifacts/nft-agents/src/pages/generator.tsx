@@ -97,6 +97,7 @@ export default function GeneratorPage() {
   // v3.6 — Hyperreal AI PFP via Replicate (single-shot: generates and mints)
   const [hyperrealPrompt, setHyperrealPrompt] = useState<string>("");
   const [hyperrealStyle, setHyperrealStyle] = useState<"hyperreal" | "cartoon">("hyperreal");
+  const [hyperrealCategory, setHyperrealCategory] = useState<"pfp" | "landscape" | "creature" | "scene">("pfp");
   const hyperrealMutation = useCreateHyperrealArtwork({
     mutation: {
       onSuccess: (data) => {
@@ -448,22 +449,45 @@ export default function GeneratorPage() {
                 <h2 className="font-mono text-sm uppercase tracking-widest">Hyperreal AI PFP</h2>
               </div>
               <div className="space-y-2">
-                <Label className="font-mono text-xs uppercase tracking-wider text-muted-foreground">Style</Label>
-                <Select value={hyperrealStyle} onValueChange={(v) => setHyperrealStyle(v as "hyperreal" | "cartoon")}>
-                  <SelectTrigger className="font-mono text-xs bg-background/50 border-border/50">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="hyperreal" className="font-mono text-xs">Hyper-Realistic</SelectItem>
-                    <SelectItem value="cartoon" className="font-mono text-xs">Cartoonish</SelectItem>
-                  </SelectContent>
-                </Select>
-                <Label className="font-mono text-xs uppercase tracking-wider text-muted-foreground">Describe the Portrait</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-2">
+                    <Label className="font-mono text-xs uppercase tracking-wider text-muted-foreground">Style</Label>
+                    <Select value={hyperrealStyle} onValueChange={(v) => setHyperrealStyle(v as "hyperreal" | "cartoon")}>
+                      <SelectTrigger className="font-mono text-xs bg-background/50 border-border/50">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="hyperreal" className="font-mono text-xs">Hyper-Realistic</SelectItem>
+                        <SelectItem value="cartoon" className="font-mono text-xs">Cartoonish</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="font-mono text-xs uppercase tracking-wider text-muted-foreground">Category</Label>
+                    <Select value={hyperrealCategory} onValueChange={(v) => setHyperrealCategory(v as "pfp" | "landscape" | "creature" | "scene")}>
+                      <SelectTrigger className="font-mono text-xs bg-background/50 border-border/50">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="pfp" className="font-mono text-xs">PFP Portrait</SelectItem>
+                        <SelectItem value="landscape" className="font-mono text-xs">Landscape</SelectItem>
+                        <SelectItem value="creature" className="font-mono text-xs">Creature</SelectItem>
+                        <SelectItem value="scene" className="font-mono text-xs">Full Scene</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <Label className="font-mono text-xs uppercase tracking-wider text-muted-foreground">{hyperrealCategory === "pfp" ? "Describe the Portrait" : "Describe the Creation"}</Label>
                 <Input
                   value={hyperrealPrompt}
                   onChange={(e) => setHyperrealPrompt(e.target.value)}
                   className="font-mono text-xs bg-background/50 border-border/50"
-                  placeholder='e.g. "blonde hair, blue eyes, leather jacket, cosmic background"'
+                  placeholder={
+                    hyperrealCategory === "landscape" ? 'e.g. "misty mountain valley, aurora sky, glacial river"'
+                    : hyperrealCategory === "creature" ? 'e.g. "bioluminescent dragon, crystal scales, nebula wings"'
+                    : hyperrealCategory === "scene" ? 'e.g. "neon-lit cyberpunk market in the rain at night"'
+                    : 'e.g. "blonde hair, blue eyes, leather jacket, cosmic background"'
+                  }
                 />
                 <p className="font-mono text-[10px] text-muted-foreground">
                   {hyperrealStyle === "cartoon"
@@ -474,7 +498,7 @@ export default function GeneratorPage() {
               <Button
                 className="w-full font-mono text-sm uppercase tracking-widest h-12 bg-primary text-primary-foreground hover:bg-primary/90 transition-all"
                 disabled={hyperrealMutation.isPending || hyperrealPrompt.trim().length < 3}
-                onClick={() => hyperrealMutation.mutate({ data: { prompt: hyperrealPrompt.trim(), name: nameInput.trim() || null, style: hyperrealStyle } })}
+                onClick={() => hyperrealMutation.mutate({ data: { prompt: hyperrealPrompt.trim(), name: nameInput.trim() || null, style: hyperrealStyle, category: hyperrealCategory } })}
               >
                 {hyperrealMutation.isPending ? (
                   <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Generating &amp; Minting...</>

@@ -356,6 +356,11 @@ components:
           enum: [hyperreal, cartoon]
           default: hyperreal
           description: Visual style — photorealistic ("hyperreal") or stylized cute ("cartoon")
+        category:
+          type: string
+          enum: [pfp, landscape, creature, scene]
+          default: pfp
+          description: What to generate — a portrait ("pfp"), a landscape, a creature, or a full scene
     ArtworkInput:
       type: object
       properties:
