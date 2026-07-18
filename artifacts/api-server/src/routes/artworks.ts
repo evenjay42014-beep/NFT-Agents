@@ -196,6 +196,26 @@ router.post("/artworks", async (req, res): Promise<void> => {
   res.status(201).json(CreateArtworkResponse.parse(toApi(row!)));
 });
 
+// Abuse guard for the billable Replicate path: one generation at a time,
+// plus a small sliding-window budget per IP and globally. In-memory is
+// sufficient for a single-process server; limits reset on restart.
+const HYPERREAL_WINDOW_MS = 60 * 60 * 1000;
+const HYPERREAL_MAX_PER_IP = 5;
+const HYPERREAL_MAX_GLOBAL = 20;
+const hyperrealCalls: { ip: string; at: number }[] = [];
+let hyperrealInFlight = false;
+
+function hyperrealThrottle(ip: string): string | null {
+  if (hyperrealInFlight) return "Another hyperreal generation is already in progress — try again in a moment";
+  const cutoff = Date.now() - HYPERREAL_WINDOW_MS;
+  while (hyperrealCalls.length && hyperrealCalls[0]!.at < cutoff) hyperrealCalls.shift();
+  if (hyperrealCalls.length >= HYPERREAL_MAX_GLOBAL)
+    return `Hyperreal generation limit reached (${HYPERREAL_MAX_GLOBAL}/hour globally) — try again later`;
+  if (hyperrealCalls.filter((c) => c.ip === ip).length >= HYPERREAL_MAX_PER_IP)
+    return `Hyperreal generation limit reached (${HYPERREAL_MAX_PER_IP}/hour per client) — try again later`;
+  return null;
+}
+
 // v3.6 — Hyperreal AI PFP: generate a photorealistic portrait via Replicate,
 // then run the same safe 5-phase pipeline as normal creation (reserve tokenId,
 // IPFS upload, mint, finalize, evaluate).
@@ -210,8 +230,17 @@ router.post("/artworks/hyperreal", async (req, res): Promise<void> => {
     return;
   }
 
+  const ip = req.ip ?? "unknown";
+  const throttled = hyperrealThrottle(ip);
+  if (throttled) {
+    res.status(429).json({ error: throttled });
+    return;
+  }
+
   const userPrompt = parsed.data.prompt.trim();
   let generated: Awaited<ReturnType<typeof generateHyperrealPfp>>;
+  hyperrealInFlight = true;
+  hyperrealCalls.push({ ip, at: Date.now() });
   try {
     generated = await generateHyperrealPfp(userPrompt);
   } catch (err) {
@@ -219,6 +248,8 @@ router.post("/artworks/hyperreal", async (req, res): Promise<void> => {
       error: `AI generation failed — nothing was minted. ${err instanceof Error ? err.message : String(err)}`,
     });
     return;
+  } finally {
+    hyperrealInFlight = false;
   }
 
   const description = `A hyperreal AI portrait generated from the prompt "${userPrompt}" — photorealistic detail, cinematic lighting, studio-grade rendering.`;
