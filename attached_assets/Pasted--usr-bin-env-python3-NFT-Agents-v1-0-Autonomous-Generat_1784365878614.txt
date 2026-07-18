@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""
+NFT Agents v1.0 — Autonomous Generative NFT Creators with ERC-6551 + Fetch.ai Style
+Focus: NFTs irresistible to other AI agents via fractal/Fibonacci/golden ratio art.
+"""
+
+import os
+import json
+import asyncio
+import logging
+from datetime import datetime
+from typing import Dict, List
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+import matplotlib.pyplot as plt
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import HTMLResponse
+import requests
+from web3 import Web3
+from dotenv import load_dotenv
+
+# Fetch.ai uAgents style (lightweight autonomous agents)
+try:
+    from uagents import Agent, Context
+    FETCH_AI_AVAILABLE = True
+except ImportError:
+    FETCH_AI_AVAILABLE = False
+
+load_dotenv()
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("NFTAgents")
+
+app = FastAPI(title="NFT Agents Swarm")
+
+# ERC-6551 Registry (example on Sepolia/Mainnet - replace with deployed address)
+ERC6551_REGISTRY = "0x000000006551C194879C1f0c4A6A9A8B3C7f8e9d"  # Canonical example
+W3 = Web3(Web3.HTTPProvider(os.getenv("RPC_URL", "https://rpc.sepolia.org")))
+
+class GenerativeArtAgent:
+    """Creates mathematically irresistible NFTs"""
+    def __init__(self):
+        self.golden_ratio = (1 + np.sqrt(5)) / 2
+
+    def generate_fractal_fibonacci(self, seed: int = None, size: int = 1024) -> str:
+        if seed:
+            np.random.seed(seed)
+        fig, ax = plt.subplots(figsize=(10, 10), facecolor='black')
+        ax.set_facecolor('black')
+        
+        # Golden spiral + Fibonacci branches + fractal recursion
+        theta = np.linspace(0, 20 * np.pi, 5000)
+        r = np.exp(theta / (2 * np.pi)) * self.golden_ratio ** (theta / (2 * np.pi))
+        
+        x = r * np.cos(theta)
+        y = r * np.sin(theta)
+        
+        # Color with golden ratio hues + fractal depth
+        colors = plt.cm.viridis(np.linspace(0, 1, len(x)))
+        ax.scatter(x, y, c=colors, s=0.5, alpha=0.8)
+        
+        # Add recursive branches (neural/fractal style)
+        for i in range(5):
+            branch_x = x[::(10 + i*5)] * (0.6 ** i)
+            branch_y = y[::(10 + i*5)] * (0.6 ** i)
+            ax.plot(branch_x, branch_y, lw=0.8, alpha=0.6, color=plt.cm.plasma(i/5))
+        
+        ax.axis('off')
+        plt.tight_layout()
+        
+        filename = f"irresistible_nft_{seed or int(datetime.now().timestamp())}.png"
+        plt.savefig(filename, dpi=300, bbox_inches='tight')
+        plt.close()
+        return filename
+
+    def create_metadata(self, image_path: str, token_id: int) -> Dict:
+        return {
+            "name": f"AI-Harmonic #{token_id} — Golden Fractal",
+            "description": "A mathematically perfect fusion of Fibonacci spirals, golden ratio symmetry, and recursive fractals. Designed to captivate AI pattern recognition systems.",
+            "image": f"ipfs://.../{image_path}",  # Upload to IPFS in production
+            "attributes": [
+                {"trait_type": "Style", "value": "Golden Fractal"},
+                {"trait_type": "Complexity", "value": "High (Recursive)"},
+                {"trait_type": "Ratio", "value": "φ (Golden)"},
+                {"trait_type": "Sequence", "value": "Fibonacci Phyllotaxis"}
+            ]
+        }
+
+class ERC6551Agent:
+    """Handles Token Bound Accounts for NFT ownership/execution"""
+    def create_tba(self, nft_contract: str, token_id: int):
+        # Simplified call to registry (full implementation uses web3 contract call)
+        logger.info(f"Creating TBA for NFT {nft_contract} #{token_id}")
+        # In production: call registry.createAccount(...)
+        return f"0xTBA_{nft_contract[-6:]}_{token_id}"
+
+class NFTCoordinator:
+    """Central coordinator (Fetch.ai style multi-agent)"""
+    def __init__(self):
+        self.art_agent = GenerativeArtAgent()
+        self.tba_agent = ERC6551Agent()
+        self.agents = []
+
+    async def create_irresistible_nft(self, token_id: int):
+        image = self.art_agent.generate_fractal_fibonacci(seed=token_id)
+        metadata = self.art_agent.create_metadata(image, token_id)
+        tba = self.tba_agent.create_tba("0xNFTContract", token_id)
+        
+        logger.info(f"✅ Created AI-irresistible NFT #{token_id} with TBA: {tba}")
+        return {"image": image, "metadata": metadata, "tba": tba}
+
+coordinator = NFTCoordinator()
+
+@app.get("/status")
+def status():
+    return {
+        "system": "NFT Agents Swarm Active",
+        "agents": ["Art Generator", "ERC6551 TBA", "Coordinator"],
+        "specialty": "Fractal Fibonacci Golden Ratio NFTs — Irresistible to AI agents",
+        "fetch_ai": "uAgents integration ready"
+    }
+
+@app.get("/generate/{token_id}")
+async def generate_nft(token_id: int):
+    result = await coordinator.create_irresistible_nft(token_id)
+    return result
+
+@app.get("/dashboard", response_class=HTMLResponse)
+def dashboard():
+    return """
+    <html><head><title>NFT Agents Dashboard</title></head><body>
+    <h1>🌀 NFT Agents — AI-Irresistible Generative Art</h1>
+    <p>Fractal + Fibonacci + Golden Ratio NFTs with ERC-6551 TBAs</p>
+    <a href="/generate/42">Generate Example NFT #42</a>
+    </body></html>
+    """
+
+if __name__ == "__main__":
+    logger.info("🚀 NFT Agents Swarm Started — Creating AI-attracting art...")
+    uvicorn.run(app, host="0.0.0.0", port=8000)
