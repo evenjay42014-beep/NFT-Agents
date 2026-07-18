@@ -461,7 +461,10 @@ function renderAnimatedSpiral(rand: Rand, palette: Palette, parts: string[], tra
 }
 
 function renderAngelicUniverse(rand: Rand, palette: Palette, parts: string[], traits: Trait[], zoom = 1) {
-  const z = Math.min(5, Math.max(1, zoom));
+  const zRaw = Math.min(5, Math.max(1, zoom));
+  // v2.6: recursive universe layers — each whole zoom step enters a new realm
+  const layer = Math.min(Math.floor(zRaw), 5);
+  const z = Math.min(5, zRaw + (layer - 1) * 0.4);
   const maxR = SIZE * 0.5;
   // Divine palette — gold, white, soft blue, lavender (independent of seed palette)
   const divine = ["#f5d67b", "#ffffff", "#a8c8f0", "#c9b8e8", "#ffe9b3"];
@@ -479,6 +482,19 @@ function renderAngelicUniverse(rand: Rand, palette: Palette, parts: string[], tr
         `<stop offset="0%" stop-color="${c}" stop-opacity="0.35"/>` +
         `<stop offset="100%" stop-color="${c}" stop-opacity="0"/></radialGradient>`,
       `<circle cx="${nx.toFixed(0)}" cy="${ny.toFixed(0)}" r="${nr.toFixed(0)}" fill="url(#ang${n})"/>`,
+    );
+  }
+
+  // Volumetric god-ray glow patches (cinematic depth)
+  const glows = 5 + Math.floor(rand() * 3);
+  for (let g = 0; g < glows; g++) {
+    const gx = SIZE * (0.15 + rand() * 0.7);
+    const gy = SIZE * (0.15 + rand() * 0.7);
+    parts.push(
+      `<radialGradient id="vol${g}" cx="50%" cy="50%" r="50%">` +
+        `<stop offset="0%" stop-color="#fff8e7" stop-opacity="0.18"/>` +
+        `<stop offset="100%" stop-color="#fff8e7" stop-opacity="0"/></radialGradient>`,
+      `<circle cx="${gx.toFixed(0)}" cy="${gy.toFixed(0)}" r="${(SIZE * (0.16 + rand() * 0.12)).toFixed(0)}" fill="url(#vol${g})"/>`,
     );
   }
 
@@ -530,11 +546,17 @@ function renderAngelicUniverse(rand: Rand, palette: Palette, parts: string[], tr
     }
   }
 
-  // Dense bright star field
+  // Layered star field — sharp foreground stars + soft out-of-focus bokeh layer
   const stars = Math.round((700 + Math.floor(rand() * 500)) * (1 + (z - 1) * 0.35));
   for (let s = 0; s < stars; s++) {
     parts.push(
       `<circle cx="${(rand() * SIZE).toFixed(1)}" cy="${(rand() * SIZE).toFixed(1)}" r="${((0.4 + rand() * 1.8) * (1 + (z - 1) * 0.12)).toFixed(2)}" fill="#ffffff" opacity="${(0.5 + rand() * 0.48).toFixed(2)}"/>`,
+    );
+  }
+  const bokeh = 200 + Math.floor(rand() * 120);
+  for (let s = 0; s < bokeh; s++) {
+    parts.push(
+      `<circle cx="${(rand() * SIZE).toFixed(1)}" cy="${(rand() * SIZE).toFixed(1)}" r="${(2.5 + rand() * 4.5).toFixed(2)}" fill="#ffffff" opacity="${(0.06 + rand() * 0.1).toFixed(2)}" filter="url(#glow)"/>`,
     );
   }
 
@@ -545,8 +567,15 @@ function renderAngelicUniverse(rand: Rand, palette: Palette, parts: string[], tr
     `<circle cx="${CENTER}" cy="${CENTER}" r="${coreR.toFixed(1)}" fill="#ffffff" opacity="0.95" filter="url(#glow)"/>`,
   );
 
+  // Subtle cinematic film grain overlay
+  parts.push(
+    `<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>`,
+    `<rect width="${SIZE}" height="${SIZE}" filter="url(#grain)" opacity="0.05"/>`,
+  );
+
   traits.push(
-    { traitType: "Complexity", value: "Divine (Ethereal)" },
+    { traitType: "Complexity", value: "Divine (Gallery Grade)" },
+    { traitType: "Universe Layer", value: String(layer) },
     { traitType: "Nebulae", value: String(nebulae) },
     { traitType: "Light Rays", value: String(rays) },
     { traitType: "Halo Rings", value: String(rings) },
