@@ -584,6 +584,98 @@ function renderAngelicUniverse(rand: Rand, palette: Palette, parts: string[], tr
   );
 }
 
+function renderDeepSpace(rand: Rand, palette: Palette, parts: string[], traits: Trait[], zoom = 1) {
+  const z = Math.min(5, Math.max(1, zoom));
+  const maxR = SIZE * 0.5;
+  // Realistic cosmic tones (inferno-like: deep violet -> ember -> pale gold)
+  const cosmic = ["#1b0c41", "#4b0c6b", "#932667", "#dd513a", "#fca50a", "#fcffa4"];
+  const nebColors = ["#aaccff", "#ffddaa", "#eeddff"];
+
+  // Deep-space background wash
+  parts.push(
+    `<radialGradient id="dsbg" cx="42%" cy="45%" r="75%">` +
+      `<stop offset="0%" stop-color="#2a1050" stop-opacity="0.55"/>` +
+      `<stop offset="55%" stop-color="#120826" stop-opacity="0.4"/>` +
+      `<stop offset="100%" stop-color="#000000" stop-opacity="0"/></radialGradient>`,
+    `<rect width="${SIZE}" height="${SIZE}" fill="url(#dsbg)"/>`,
+  );
+
+  // Soft realistic nebulae
+  const nebulae = 11 + Math.floor(rand() * 6);
+  for (let n = 0; n < nebulae; n++) {
+    const c = nebColors[Math.floor(rand() * nebColors.length)]!;
+    parts.push(
+      `<radialGradient id="dsn${n}" cx="50%" cy="50%" r="50%">` +
+        `<stop offset="0%" stop-color="${c}" stop-opacity="0.22"/>` +
+        `<stop offset="100%" stop-color="${c}" stop-opacity="0"/></radialGradient>`,
+      `<circle cx="${(SIZE * (0.05 + rand() * 0.9)).toFixed(0)}" cy="${(SIZE * (0.05 + rand() * 0.9)).toFixed(0)}" r="${(SIZE * (0.15 + rand() * 0.22) * Math.sqrt(z)).toFixed(0)}" fill="url(#dsn${n})"/>`,
+    );
+  }
+
+  // Fractal filament structure — layered organic dust lanes (Mandelbrot-inspired)
+  const filaments = 3 + Math.floor(rand() * 3);
+  for (let f = 0; f < filaments; f++) {
+    const offset = rand() * 2 * Math.PI;
+    const pts: string[] = [];
+    for (let i = 0; i <= 260; i++) {
+      const t = i / 260;
+      const theta = offset + t * (3 + rand() * 0.02) * Math.PI;
+      const r = (40 + t * maxR * 0.9) * (0.85 + 0.3 * Math.sin(theta * 3 + f)) / Math.sqrt(z);
+      pts.push(`${(CENTER + r * Math.cos(theta)).toFixed(1)},${(CENTER + r * Math.sin(theta)).toFixed(1)}`);
+    }
+    parts.push(
+      `<polyline points="${pts.join(" ")}" fill="none" stroke="${cosmic[2 + (f % 3)]}" stroke-width="${(10 + rand() * 22).toFixed(1)}" opacity="0.10" stroke-linecap="round" filter="url(#glow)"/>`,
+      `<polyline points="${pts.join(" ")}" fill="none" stroke="${cosmic[3 + (f % 2)]}" stroke-width="${(2 + rand() * 5).toFixed(1)}" opacity="0.22" stroke-linecap="round"/>`,
+    );
+  }
+
+  // Dense professional star field (~2800 in source; scaled for vector budget)
+  const stars = Math.round((1400 + Math.floor(rand() * 600)) * (1 + (z - 1) * 0.25));
+  for (let s = 0; s < stars; s++) {
+    parts.push(
+      `<circle cx="${(rand() * SIZE).toFixed(1)}" cy="${(rand() * SIZE).toFixed(1)}" r="${(0.3 + rand() * 1.6).toFixed(2)}" fill="#ffffff" opacity="${(0.4 + rand() * 0.58).toFixed(2)}"/>`,
+    );
+  }
+
+  // Bright prominent stars with halo + diffraction spikes (JWST feel)
+  const brightStars = 30 + Math.floor(rand() * 25);
+  for (let s = 0; s < brightStars; s++) {
+    const bx = rand() * SIZE;
+    const by = rand() * SIZE;
+    const br = 1.6 + rand() * 2.6;
+    const spike = br * (5 + rand() * 5);
+    parts.push(
+      `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${(br * 3).toFixed(1)}" fill="#ffeecc" opacity="0.15" filter="url(#glow)"/>`,
+      `<line x1="${(bx - spike).toFixed(1)}" y1="${by.toFixed(1)}" x2="${(bx + spike).toFixed(1)}" y2="${by.toFixed(1)}" stroke="#ffeecc" stroke-width="0.6" opacity="0.5"/>`,
+      `<line x1="${bx.toFixed(1)}" y1="${(by - spike).toFixed(1)}" x2="${bx.toFixed(1)}" y2="${(by + spike).toFixed(1)}" stroke="#ffeecc" stroke-width="0.6" opacity="0.5"/>`,
+      `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${br.toFixed(1)}" fill="#ffeecc" opacity="0.9"/>`,
+    );
+  }
+
+  // Glowing fractal heart — zoom magnifies into finer structure
+  const coreR = (26 + rand() * 12) * Math.sqrt(z);
+  parts.push(
+    `<circle cx="${CENTER}" cy="${CENTER}" r="${(coreR * 2.6).toFixed(1)}" fill="${cosmic[4]}" opacity="0.12" filter="url(#glow)"/>`,
+    `<circle cx="${CENTER}" cy="${CENTER}" r="${(coreR * 1.3).toFixed(1)}" fill="${cosmic[4]}" opacity="0.3" filter="url(#glow)"/>`,
+    `<circle cx="${CENTER}" cy="${CENTER}" r="${(coreR * 0.55).toFixed(1)}" fill="${cosmic[5]}" opacity="0.9" filter="url(#glow)"/>`,
+  );
+
+  // Subtle film grain
+  parts.push(
+    `<filter id="dsgrain"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>`,
+    `<rect width="${SIZE}" height="${SIZE}" filter="url(#dsgrain)" opacity="0.06"/>`,
+  );
+
+  traits.push(
+    { traitType: "Complexity", value: "Ultra (Photorealistic)" },
+    { traitType: "Nebulae", value: String(nebulae) },
+    { traitType: "Dust Filaments", value: String(filaments) },
+    { traitType: "Bright Stars", value: String(brightStars) },
+    { traitType: "Stars", value: String(stars) },
+    { traitType: "Zoom Level", value: `${z.toFixed(1)}x` },
+  );
+}
+
 // ---------------------------------------------------------------- entry
 
 const STYLES = [
@@ -629,6 +721,12 @@ const STYLES = [
     description:
       "A window into a heavenly realm — radiant gold and white light, golden-ratio halo rings, and ethereal nebulae; deeper zoom reveals hidden divine worlds.",
   },
+  {
+    key: "Deep Space",
+    render: renderDeepSpace,
+    description:
+      "An ultra-realistic deep-space capture — ember-toned dust filaments, soft nebulae, diffraction-spiked stars, and a glowing fractal heart in the NASA/JWST tradition.",
+  },
 ] as const;
 
 export type ArtStyle = (typeof STYLES)[number]["key"];
@@ -664,13 +762,23 @@ export function generateArt(seed: number, styleOverride?: string, zoom = 1): Gen
     renderFractalUniverse(rand, palette, parts, traits, zoom);
   } else if (style.key === "Angelic Universe") {
     renderAngelicUniverse(rand, palette, parts, traits, zoom);
+  } else if (style.key === "Deep Space") {
+    renderDeepSpace(rand, palette, parts, traits, zoom);
   } else {
     style.render(rand, palette, parts, traits);
   }
   parts.push("</g></svg>");
 
+  // Namespace all SVG ids per artwork — gallery pages render many SVGs inline,
+  // and duplicate gradient/filter ids would resolve against the wrong artwork.
+  const ns = `a${seed}-${style.key.replace(/\W/g, "")}-${String(zoom).replace(/\W/g, "_")}`;
+  const svg = parts
+    .join("")
+    .replace(/id="([\w-]+)"/g, `id="$1-${ns}"`)
+    .replace(/url\(#([\w-]+)\)/g, `url(#$1-${ns})`);
+
   return {
-    svg: parts.join(""),
+    svg,
     palette: palette.name,
     traits,
     name: "", // filled in by caller with token id

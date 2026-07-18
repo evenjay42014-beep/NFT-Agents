@@ -20,7 +20,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 
-const ART_STYLES = ["Golden Fractal", "Fractal Universe", "Cosmic Tree", "Julia Orbit", "Neural Galaxy", "Animated Spiral", "Angelic Universe"] as const;
+const ART_STYLES = ["Golden Fractal", "Fractal Universe", "Cosmic Tree", "Julia Orbit", "Neural Galaxy", "Animated Spiral", "Angelic Universe", "Deep Space"] as const;
 type StyleChoice = (typeof ART_STYLES)[number] | "auto";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -36,7 +36,8 @@ export default function GeneratorPage() {
   const [styleChoice, setStyleChoice] = useState<StyleChoice>("auto");
   const [zoom, setZoom] = useState<number>(1);
   const styleParam = styleChoice === "auto" ? null : styleChoice;
-  const zoomEnabled = styleChoice === "Fractal Universe" || styleChoice === "Angelic Universe";
+  const ZOOMABLE = ["Fractal Universe", "Angelic Universe", "Deep Space"];
+  const zoomEnabled = ZOOMABLE.includes(styleChoice);
   const zoomParam = zoomEnabled ? zoom : null;
   
   // Track the seed currently being previewed
@@ -237,7 +238,7 @@ export default function GeneratorPage() {
                     setStyleChoice(choice);
                     // Re-render immediately so the preview always matches what will be minted
                     if (activeSeed !== null) {
-                      previewMutation.mutate({ data: { seed: activeSeed, style: choice === "auto" ? null : choice, zoom: choice === "Fractal Universe" || choice === "Angelic Universe" ? zoom : null } });
+                      previewMutation.mutate({ data: { seed: activeSeed, style: choice === "auto" ? null : choice, zoom: ["Fractal Universe", "Angelic Universe", "Deep Space"].includes(choice) ? zoom : null } });
                     }
                   }}>
                     <SelectTrigger className="font-mono bg-background/50 border-border/50">

@@ -1,2 +1,3 @@
 - [Drizzle Date vs Zod responses](api-zod-dates.md) — convert timestamp columns to ISO strings before parsing API responses with generated Zod schemas, or requests 500 at runtime.
 - [Pinata API key scope](pinata-api-scope.md) — user's key 401s on the v3 files API; use legacy pinFileToIPFS for IPFS uploads.
+- [SVG id namespacing](svg-id-namespacing.md) — artwork SVGs render inline together; generateArt must keep suffixing all ids/url(#) refs per artwork or gradients bleed between pieces.

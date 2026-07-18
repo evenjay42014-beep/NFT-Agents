@@ -53,6 +53,7 @@ export const ArtStyle = {
   Neural_Galaxy: 'Neural Galaxy',
   Animated_Spiral: 'Animated Spiral',
   Angelic_Universe: 'Angelic Universe',
+  Deep_Space: 'Deep Space',
 } as const;
 
 export interface ArtworkInput {
@@ -66,7 +67,7 @@ export interface ArtworkInput {
   /** Force a specific visual style; seed-picked if omitted. */
   style?: ArtStyle | null;
   /**
-     * Zoom level (1-5) for Fractal Universe — deeper zoom reveals new structure. Ignored by other styles.
+     * Zoom level (1-5) for Fractal Universe, Angelic Universe, and Deep Space — deeper zoom reveals new structure. Ignored by other styles.
      * @minimum 1
      * @maximum 5
      * @nullable
@@ -79,7 +80,7 @@ export interface PreviewInput {
   /** Force a specific visual style; seed-picked if omitted. */
   style?: ArtStyle | null;
   /**
-     * Zoom level (1-5) for Fractal Universe — deeper zoom reveals new structure. Ignored by other styles.
+     * Zoom level (1-5) for Fractal Universe, Angelic Universe, and Deep Space — deeper zoom reveals new structure. Ignored by other styles.
      * @minimum 1
      * @maximum 5
      * @nullable

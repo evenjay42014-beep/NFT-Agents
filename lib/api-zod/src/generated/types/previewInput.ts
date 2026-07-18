@@ -12,7 +12,7 @@ export interface PreviewInput {
   /** Force a specific visual style; seed-picked if omitted. */
   style?: ArtStyle | null;
   /**
-     * Zoom level (1-5) for Fractal Universe — deeper zoom reveals new structure. Ignored by other styles.
+     * Zoom level (1-5) for Fractal Universe, Angelic Universe, and Deep Space — deeper zoom reveals new structure. Ignored by other styles.
      * @minimum 1
      * @maximum 5
      * @nullable

@@ -283,7 +283,7 @@ components:
           type: string
     ArtStyle:
       type: string
-      enum: ["Golden Fractal", "Fractal Universe", "Cosmic Tree", "Julia Orbit", "Neural Galaxy", "Animated Spiral", "Angelic Universe"]
+      enum: ["Golden Fractal", "Fractal Universe", "Cosmic Tree", "Julia Orbit", "Neural Galaxy", "Animated Spiral", "Angelic Universe", "Deep Space"]
     ArtworkInput:
       type: object
       properties:
@@ -302,7 +302,7 @@ components:
           type: ["number", "null"]
           minimum: 1
           maximum: 5
-          description: Zoom level (1-5) for Fractal Universe — deeper zoom reveals new structure. Ignored by other styles.
+          description: Zoom level (1-5) for Fractal Universe, Angelic Universe, and Deep Space — deeper zoom reveals new structure. Ignored by other styles.
     PreviewInput:
       type: object
       required: [seed]
@@ -318,7 +318,7 @@ components:
           type: ["number", "null"]
           minimum: 1
           maximum: 5
-          description: Zoom level (1-5) for Fractal Universe — deeper zoom reveals new structure. Ignored by other styles.
+          description: Zoom level (1-5) for Fractal Universe, Angelic Universe, and Deep Space — deeper zoom reveals new structure. Ignored by other styles.
     ArtworkPreview:
       type: object
       required: [seed, svg, palette, traits]

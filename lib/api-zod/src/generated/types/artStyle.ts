@@ -17,4 +17,5 @@ export const ArtStyle = {
   Neural_Galaxy: 'Neural Galaxy',
   Animated_Spiral: 'Animated Spiral',
   Angelic_Universe: 'Angelic Universe',
+  Deep_Space: 'Deep Space',
 } as const;
