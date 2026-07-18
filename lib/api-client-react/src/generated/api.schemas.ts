@@ -109,6 +109,12 @@ export interface ArtworkInput {
   zoom?: number | null;
   /** Fine-tuning controls for the Deep Space style. Ignored by other styles. */
   tweaks?: DeepSpaceTweaks | null;
+  /**
+     * Natural-language description of the desired look (Deep Space only), e.g. "golden nebula with bright diffraction spikes". Keywords set brightness, star density, glow, nebula intensity, and color map. Explicit tweaks override prompt-derived values.
+     * @maxLength 200
+     * @nullable
+     */
+  prompt?: string | null;
 }
 
 export interface PreviewInput {
@@ -124,6 +130,12 @@ export interface PreviewInput {
   zoom?: number | null;
   /** Fine-tuning controls for the Deep Space style. Ignored by other styles. */
   tweaks?: DeepSpaceTweaks | null;
+  /**
+     * Natural-language description of the desired look (Deep Space only), e.g. "golden nebula with bright diffraction spikes". Keywords set brightness, star density, glow, nebula intensity, and color map. Explicit tweaks override prompt-derived values.
+     * @maxLength 200
+     * @nullable
+     */
+  prompt?: string | null;
 }
 
 export interface ArtworkPreview {

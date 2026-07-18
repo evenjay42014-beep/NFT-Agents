@@ -591,20 +591,75 @@ export type DeepSpaceTweaks = {
   nebula?: number | null;
 };
 
+// v2.9 — natural-language prompt parser (port of PromptParser.parse).
+// Maps descriptive keywords to render parameters for the Deep Space style.
+export type ParsedPrompt = DeepSpaceTweaks & { colorMap: "inferno" | "magma" | "plasma" };
+
+export function parsePrompt(promptRaw: string): ParsedPrompt {
+  const prompt = promptRaw.toLowerCase();
+  const has = (...words: string[]) => words.some((w) => prompt.includes(w));
+  const p: ParsedPrompt = { brightness: 1, starDensity: 1, glow: 1, nebula: 1, colorMap: "inferno" };
+
+  // Color & mood keywords
+  if (has("golden", "gold", "warm", "sunset")) {
+    p.colorMap = "magma";
+    p.brightness = 1.25;
+  } else if (has("blue", "cyan", "cool", "ice")) {
+    p.colorMap = "plasma";
+    p.brightness = 0.95;
+  } else if (has("purple", "lavender", "pink")) {
+    p.colorMap = "magma";
+    p.nebula = 1.4;
+  }
+
+  // Intensity keywords
+  if (has("bright", "vibrant", "glow", "shining")) {
+    p.brightness = 1.35;
+    p.glow = 1.5;
+  }
+  if (has("dark", "deep", "mysterious", "shadow")) {
+    p.brightness = 0.75;
+    p.glow = 0.8;
+  }
+  if (has("many stars", "starry", "dense stars", "crowded")) {
+    p.starDensity = 1.8;
+  }
+  if (has("nebula", "cloudy", "gas", "haze")) {
+    p.nebula = 1.6;
+  }
+  if (has("angelic", "divine", "ethereal", "heavenly")) {
+    p.glow = 1.6;
+    p.brightness = 1.2;
+  }
+  return p;
+}
+
+const COLOR_MAPS: Record<ParsedPrompt["colorMap"], string[]> = {
+  // Realistic cosmic tones (inferno: deep violet -> ember -> pale gold)
+  inferno: ["#1b0c41", "#4b0c6b", "#932667", "#dd513a", "#fca50a", "#fcffa4"],
+  // Warm golden (magma)
+  magma: ["#1c1044", "#4f127b", "#b5367a", "#e55064", "#fb8761", "#fcfdbf"],
+  // Cool blue-violet (plasma-inspired cool end)
+  plasma: ["#0d0887", "#3a049a", "#6a00a8", "#8f0da4", "#b7dcff", "#e8f4ff"],
+};
+
 function tweakValue(v: number | null | undefined): number {
   return Math.min(2, Math.max(0.5, v ?? 1));
 }
 
-function renderDeepSpace(rand: Rand, palette: Palette, parts: string[], traits: Trait[], zoom = 1, tweaks?: DeepSpaceTweaks) {
+function renderDeepSpace(rand: Rand, palette: Palette, parts: string[], traits: Trait[], zoom = 1, tweaks?: DeepSpaceTweaks, prompt?: string | null) {
   const z = Math.min(5, Math.max(1, zoom));
-  const tBright = tweakValue(tweaks?.brightness);
-  const tStars = tweakValue(tweaks?.starDensity);
-  const tGlow = tweakValue(tweaks?.glow);
-  const tNebula = tweakValue(tweaks?.nebula);
+  // Prompt-derived parameters form the base; explicit slider tweaks override.
+  const fromPrompt: ParsedPrompt = prompt?.trim()
+    ? parsePrompt(prompt)
+    : { brightness: 1, starDensity: 1, glow: 1, nebula: 1, colorMap: "inferno" };
+  const tBright = tweakValue(tweaks?.brightness ?? fromPrompt.brightness);
+  const tStars = tweakValue(tweaks?.starDensity ?? fromPrompt.starDensity);
+  const tGlow = tweakValue(tweaks?.glow ?? fromPrompt.glow);
+  const tNebula = tweakValue(tweaks?.nebula ?? fromPrompt.nebula);
   const op = (o: number) => Math.min(1, o * tBright).toFixed(2);
   const maxR = SIZE * 0.5;
-  // Realistic cosmic tones (inferno-like: deep violet -> ember -> pale gold)
-  const cosmic = ["#1b0c41", "#4b0c6b", "#932667", "#dd513a", "#fca50a", "#fcffa4"];
+  const cosmic = COLOR_MAPS[fromPrompt.colorMap];
   const nebColors = ["#aaccff", "#ffddaa", "#eeddff"];
 
   // Deep-space background wash
@@ -688,6 +743,10 @@ function renderDeepSpace(rand: Rand, palette: Palette, parts: string[], traits: 
     ...(tStars !== 1 ? [{ traitType: "Star Density", value: `${tStars.toFixed(1)}x` }] : []),
     ...(tGlow !== 1 ? [{ traitType: "Glow", value: `${tGlow.toFixed(1)}x` }] : []),
     ...(tNebula !== 1 ? [{ traitType: "Nebula Intensity", value: `${tNebula.toFixed(1)}x` }] : []),
+    ...(fromPrompt.colorMap !== "inferno"
+      ? [{ traitType: "Color Map", value: fromPrompt.colorMap === "magma" ? "Magma (Warm Gold)" : "Plasma (Cool Blue)" }]
+      : []),
+    ...(prompt?.trim() ? [{ traitType: "Prompt", value: prompt.trim().slice(0, 64) }] : []),
     { traitType: "Nebulae", value: String(nebulae) },
     { traitType: "Dust Filaments", value: String(filaments) },
     { traitType: "Bright Stars", value: String(brightStars) },
@@ -752,7 +811,7 @@ const STYLES = [
 export type ArtStyle = (typeof STYLES)[number]["key"];
 export const ART_STYLES = STYLES.map((s) => s.key);
 
-export function generateArt(seed: number, styleOverride?: string, zoom = 1, tweaks?: DeepSpaceTweaks): GeneratedArt {
+export function generateArt(seed: number, styleOverride?: string, zoom = 1, tweaks?: DeepSpaceTweaks, prompt?: string | null): GeneratedArt {
   const rand = mulberry32(seed);
   // Warm up the PRNG — mulberry32's first outputs correlate with small seeds,
   // which would bias palette/style selection.
@@ -783,7 +842,7 @@ export function generateArt(seed: number, styleOverride?: string, zoom = 1, twea
   } else if (style.key === "Angelic Universe") {
     renderAngelicUniverse(rand, palette, parts, traits, zoom);
   } else if (style.key === "Deep Space") {
-    renderDeepSpace(rand, palette, parts, traits, zoom, tweaks);
+    renderDeepSpace(rand, palette, parts, traits, zoom, tweaks, prompt);
   } else {
     style.render(rand, palette, parts, traits);
   }

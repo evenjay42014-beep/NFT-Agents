@@ -76,7 +76,7 @@ router.post("/artworks", async (req, res): Promise<void> => {
     .from(artworksTable);
   const tokenId = (maxToken ?? 0) + 1;
 
-  const art = generateArt(seed, parsed.data.style ?? undefined, parsed.data.zoom ?? 1, parsed.data.tweaks ?? undefined);
+  const art = generateArt(seed, parsed.data.style ?? undefined, parsed.data.zoom ?? 1, parsed.data.tweaks ?? undefined, parsed.data.prompt ?? null);
   const name = parsed.data.name?.trim() || artworkName(tokenId, art.style);
 
   // Real IPFS uploads (image + ERC-721 metadata) — done before the DB
@@ -141,7 +141,7 @@ router.post("/artworks/preview", async (req, res): Promise<void> => {
     return;
   }
 
-  const art = generateArt(parsed.data.seed, parsed.data.style ?? undefined, parsed.data.zoom ?? 1, parsed.data.tweaks ?? undefined);
+  const art = generateArt(parsed.data.seed, parsed.data.style ?? undefined, parsed.data.zoom ?? 1, parsed.data.tweaks ?? undefined, parsed.data.prompt ?? null);
   res.json(
     PreviewArtworkResponse.parse({
       seed: parsed.data.seed,

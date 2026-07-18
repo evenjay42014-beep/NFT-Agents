@@ -60,6 +60,8 @@ export const createArtworkBodyTweaksOneGlowMax = 2;
 export const createArtworkBodyTweaksOneNebulaMin = 0.5;
 export const createArtworkBodyTweaksOneNebulaMax = 2;
 
+export const createArtworkBodyPromptMax = 200;
+
 
 
 export const CreateArtworkBody = zod.object({
@@ -72,7 +74,8 @@ export const CreateArtworkBody = zod.object({
   "starDensity": zod.number().min(createArtworkBodyTweaksOneStarDensityMin).max(createArtworkBodyTweaksOneStarDensityMax).nullish().describe('Star field density multiplier.'),
   "glow": zod.number().min(createArtworkBodyTweaksOneGlowMin).max(createArtworkBodyTweaksOneGlowMax).nullish().describe('Diffraction spike and halo glow multiplier.'),
   "nebula": zod.number().min(createArtworkBodyTweaksOneNebulaMin).max(createArtworkBodyTweaksOneNebulaMax).nullish().describe('Nebula intensity multiplier.')
-}).describe('Multipliers (0.5-2) that fine-tune a Deep Space render before minting.'),zod.null()]).optional().describe('Fine-tuning controls for the Deep Space style. Ignored by other styles.')
+}).describe('Multipliers (0.5-2) that fine-tune a Deep Space render before minting.'),zod.null()]).optional().describe('Fine-tuning controls for the Deep Space style. Ignored by other styles.'),
+  "prompt": zod.string().max(createArtworkBodyPromptMax).nullish().describe('Natural-language description of the desired look (Deep Space only), e.g. \"golden nebula with bright diffraction spikes\". Keywords set brightness, star density, glow, nebula intensity, and color map. Explicit tweaks override prompt-derived values.')
 })
 
 export const CreateArtworkResponse = zod.object({
@@ -163,6 +166,8 @@ export const previewArtworkBodyTweaksOneGlowMax = 2;
 export const previewArtworkBodyTweaksOneNebulaMin = 0.5;
 export const previewArtworkBodyTweaksOneNebulaMax = 2;
 
+export const previewArtworkBodyPromptMax = 200;
+
 
 
 export const PreviewArtworkBody = zod.object({
@@ -174,7 +179,8 @@ export const PreviewArtworkBody = zod.object({
   "starDensity": zod.number().min(previewArtworkBodyTweaksOneStarDensityMin).max(previewArtworkBodyTweaksOneStarDensityMax).nullish().describe('Star field density multiplier.'),
   "glow": zod.number().min(previewArtworkBodyTweaksOneGlowMin).max(previewArtworkBodyTweaksOneGlowMax).nullish().describe('Diffraction spike and halo glow multiplier.'),
   "nebula": zod.number().min(previewArtworkBodyTweaksOneNebulaMin).max(previewArtworkBodyTweaksOneNebulaMax).nullish().describe('Nebula intensity multiplier.')
-}).describe('Multipliers (0.5-2) that fine-tune a Deep Space render before minting.'),zod.null()]).optional().describe('Fine-tuning controls for the Deep Space style. Ignored by other styles.')
+}).describe('Multipliers (0.5-2) that fine-tune a Deep Space render before minting.'),zod.null()]).optional().describe('Fine-tuning controls for the Deep Space style. Ignored by other styles.'),
+  "prompt": zod.string().max(previewArtworkBodyPromptMax).nullish().describe('Natural-language description of the desired look (Deep Space only), e.g. \"golden nebula with bright diffraction spikes\". Keywords set brightness, star density, glow, nebula intensity, and color map. Explicit tweaks override prompt-derived values.')
 })
 
 export const PreviewArtworkResponse = zod.object({

@@ -308,6 +308,10 @@ components:
             - $ref: "#/components/schemas/DeepSpaceTweaks"
             - type: "null"
           description: Fine-tuning controls for the Deep Space style. Ignored by other styles.
+        prompt:
+          type: ["string", "null"]
+          maxLength: 200
+          description: Natural-language description of the desired look (Deep Space only), e.g. "golden nebula with bright diffraction spikes". Keywords set brightness, star density, glow, nebula intensity, and color map. Explicit tweaks override prompt-derived values.
     PreviewInput:
       type: object
       required: [seed]
@@ -329,6 +333,10 @@ components:
             - $ref: "#/components/schemas/DeepSpaceTweaks"
             - type: "null"
           description: Fine-tuning controls for the Deep Space style. Ignored by other styles.
+        prompt:
+          type: ["string", "null"]
+          maxLength: 200
+          description: Natural-language description of the desired look (Deep Space only), e.g. "golden nebula with bright diffraction spikes". Keywords set brightness, star density, glow, nebula intensity, and color map. Explicit tweaks override prompt-derived values.
     DeepSpaceTweaks:
       type: object
       description: Multipliers (0.5-2) that fine-tune a Deep Space render before minting.
