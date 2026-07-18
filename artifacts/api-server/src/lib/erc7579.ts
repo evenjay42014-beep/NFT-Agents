@@ -9,6 +9,7 @@
  * nonce sane) against the actual signed transaction path in baseMinter, so
  * the checks are honest instead of decorative.
  */
+import { keccak256, toBytes } from "viem";
 import { logger } from "./logger";
 
 export type UserOpContext = {
@@ -43,6 +44,21 @@ export function validateUserOp(ctx: UserOpContext): void {
   logger.info(
     `ERC-7579 validation passed for token #${ctx.tokenId}: signature, nonce (${ctx.nonce}), and sender OK`,
   );
+}
+
+/**
+ * ERC-7579 account factory (v3.6) — port of ERC7579AccountFactory. The source
+ * returns a simulated string; here the modular account address is derived
+ * CREATE2-style (keccak of owner + salt), so it is deterministic per
+ * owner/tokenId like a real factory, but no contract is deployed on-chain.
+ */
+export function createModularAccount(owner: string, salt: number): string {
+  const hash = keccak256(toBytes(`erc7579:${owner.toLowerCase()}:${salt}`));
+  const address = `0x${hash.slice(-40)}`;
+  logger.info(
+    `ERC-7579 account factory: modular account ${address} derived for owner ${owner} (salt ${salt}, simulated deployment)`,
+  );
+  return address;
 }
 
 /** ERC-7579 execution module pattern — post-mint hook (source: execute_post_mint). */

@@ -16,7 +16,7 @@ import {
 import { privateKeyToAccount } from "viem/accounts";
 import { baseSepolia } from "viem/chains";
 import { logger } from "./logger";
-import { validateUserOp, executePostMint, Erc7579ValidationError } from "./erc7579";
+import { validateUserOp, executePostMint, createModularAccount, Erc7579ValidationError } from "./erc7579";
 
 const RPC_URL = process.env["RPC_URL"] || "https://sepolia.base.org";
 
@@ -99,8 +99,11 @@ export async function mintOnBase(tokenId: number): Promise<MintResult> {
         };
       }
       logger.info(`Minted #${tokenId} — tx ${txHash}`);
-      // ERC-7579 execution module pattern (v3.6): post-mint hook.
+      // ERC-7579 execution module pattern (v3.6): post-mint hook, then the
+      // account factory derives the token's modular account (source order:
+      // validate -> execute -> create_account(owner, salt=tokenId)).
       executePostMint(tokenId);
+      createModularAccount(account.address, tokenId);
       return { status: "success", txHash, contract: contractAddress };
     } catch (err) {
       if (err instanceof Erc7579ValidationError) {
