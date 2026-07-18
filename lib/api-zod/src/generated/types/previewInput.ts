@@ -5,7 +5,10 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { ArtStyle } from './artStyle';
 
 export interface PreviewInput {
   seed: number;
+  /** Force a specific visual style; seed-picked if omitted. */
+  style?: ArtStyle | null;
 }

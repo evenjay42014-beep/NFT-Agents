@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { ArtStyle } from './artStyle';
 
 export interface ArtworkInput {
   /** Deterministic seed. Random if omitted. */
@@ -14,4 +15,6 @@ export interface ArtworkInput {
      * @nullable
      */
   name?: string | null;
+  /** Force a specific visual style; seed-picked if omitted. */
+  style?: ArtStyle | null;
 }

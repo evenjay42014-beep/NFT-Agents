@@ -48,7 +48,8 @@ export const ListArtworksResponse = zod.array(ListArtworksResponseItem)
  */
 export const CreateArtworkBody = zod.object({
   "seed": zod.number().optional().describe('Deterministic seed. Random if omitted.'),
-  "name": zod.string().nullish().describe('Optional custom name; auto-generated if omitted.')
+  "name": zod.string().nullish().describe('Optional custom name; auto-generated if omitted.'),
+  "style": zod.union([zod.enum(['Golden Fractal', 'Fractal Universe', 'Cosmic Tree', 'Julia Orbit', 'Neural Galaxy', 'Animated Spiral']),zod.null()]).optional().describe('Force a specific visual style; seed-picked if omitted.')
 })
 
 export const CreateArtworkResponse = zod.object({
@@ -126,7 +127,8 @@ export const GetArtworkMetadataResponse = zod.object({
  * @summary Render a preview of an artwork for a seed without saving it
  */
 export const PreviewArtworkBody = zod.object({
-  "seed": zod.number()
+  "seed": zod.number(),
+  "style": zod.union([zod.enum(['Golden Fractal', 'Fractal Universe', 'Cosmic Tree', 'Julia Orbit', 'Neural Galaxy', 'Animated Spiral']),zod.null()]).optional().describe('Force a specific visual style; seed-picked if omitted.')
 })
 
 export const PreviewArtworkResponse = zod.object({

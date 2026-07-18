@@ -8,6 +8,7 @@
 
 export * from './agentVote';
 export * from './agentVoteVote';
+export * from './artStyle';
 export * from './artwork';
 export * from './artworkInput';
 export * from './artworkPreview';

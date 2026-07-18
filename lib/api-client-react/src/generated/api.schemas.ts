@@ -42,6 +42,18 @@ export interface Artwork {
   createdAt: string;
 }
 
+export type ArtStyle = typeof ArtStyle[keyof typeof ArtStyle];
+
+
+export const ArtStyle = {
+  Golden_Fractal: 'Golden Fractal',
+  Fractal_Universe: 'Fractal Universe',
+  Cosmic_Tree: 'Cosmic Tree',
+  Julia_Orbit: 'Julia Orbit',
+  Neural_Galaxy: 'Neural Galaxy',
+  Animated_Spiral: 'Animated Spiral',
+} as const;
+
 export interface ArtworkInput {
   /** Deterministic seed. Random if omitted. */
   seed?: number;
@@ -50,10 +62,14 @@ export interface ArtworkInput {
      * @nullable
      */
   name?: string | null;
+  /** Force a specific visual style; seed-picked if omitted. */
+  style?: ArtStyle | null;
 }
 
 export interface PreviewInput {
   seed: number;
+  /** Force a specific visual style; seed-picked if omitted. */
+  style?: ArtStyle | null;
 }
 
 export interface ArtworkPreview {

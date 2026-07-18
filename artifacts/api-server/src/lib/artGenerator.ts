@@ -333,6 +333,113 @@ function renderJuliaOrbit(rand: Rand, palette: Palette, parts: string[], traits:
   );
 }
 
+function renderNeuralGalaxy(rand: Rand, palette: Palette, parts: string[], traits: Trait[]) {
+  const maxR = SIZE * 0.45;
+  const nodeCount = 70 + Math.floor(rand() * 60);
+  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+
+  // Node positions — golden-angle placement with jitter
+  const nodes: { x: number; y: number; t: number }[] = [];
+  const scale = maxR / Math.sqrt(nodeCount);
+  for (let i = 0; i < nodeCount; i++) {
+    const r = scale * Math.sqrt(i) * (0.75 + rand() * 0.5);
+    const a = i * goldenAngle + (rand() - 0.5) * 0.5;
+    nodes.push({
+      x: CENTER + r * Math.cos(a),
+      y: CENTER + r * Math.sin(a),
+      t: i / nodeCount,
+    });
+  }
+
+  // Synaptic edges — connect each node to its nearest few neighbours
+  let edges = 0;
+  for (let i = 0; i < nodes.length; i++) {
+    const a = nodes[i]!;
+    const dists = nodes
+      .map((b, j) => ({ j, d: (a.x - b.x) ** 2 + (a.y - b.y) ** 2 }))
+      .filter((e) => e.j > i)
+      .sort((p, q) => p.d - q.d)
+      .slice(0, 2 + Math.floor(rand() * 2));
+    for (const e of dists) {
+      const b = nodes[e.j]!;
+      edges++;
+      parts.push(
+        `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="${paletteColor(palette, (a.t + b.t) / 2)}" stroke-width="0.7" opacity="${(0.15 + rand() * 0.3).toFixed(2)}"/>`,
+      );
+    }
+  }
+
+  // Neuron nodes with glow
+  for (const n of nodes) {
+    const r = 2 + rand() * 5;
+    parts.push(
+      `<circle cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${r.toFixed(1)}" fill="${paletteColor(palette, n.t)}" opacity="${(0.6 + rand() * 0.4).toFixed(2)}"${r > 5 ? ' filter="url(#glow)"' : ""}/>`,
+    );
+  }
+
+  // Faint background stars
+  for (let s = 0; s < 250; s++) {
+    parts.push(
+      `<circle cx="${(rand() * SIZE).toFixed(1)}" cy="${(rand() * SIZE).toFixed(1)}" r="${(0.4 + rand()).toFixed(2)}" fill="#ffffff" opacity="${(0.15 + rand() * 0.35).toFixed(2)}"/>`,
+    );
+  }
+
+  traits.push(
+    { traitType: "Complexity", value: "High (Networked)" },
+    { traitType: "Neurons", value: String(nodeCount) },
+    { traitType: "Synapses", value: String(edges) },
+  );
+}
+
+function renderAnimatedSpiral(rand: Rand, palette: Palette, parts: string[], traits: Trait[]) {
+  const maxR = SIZE * 0.46;
+  const dots = 700 + Math.floor(rand() * 500);
+  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+  const dotScale = maxR / Math.sqrt(dots);
+  const dur = 40 + Math.floor(rand() * 40); // rotation period 40-79s
+
+  // Slowly rotating phyllotaxis disc (SMIL — animates natively in browsers)
+  parts.push(`<g><animateTransform attributeName="transform" type="rotate" from="0 ${CENTER} ${CENTER}" to="360 ${CENTER} ${CENTER}" dur="${dur}s" repeatCount="indefinite"/>`);
+  for (let i = 0; i < dots; i++) {
+    const r = dotScale * Math.sqrt(i);
+    const a = i * goldenAngle;
+    const t = i / dots;
+    parts.push(
+      `<circle cx="${(CENTER + r * Math.cos(a)).toFixed(1)}" cy="${(CENTER + r * Math.sin(a)).toFixed(1)}" r="${(1.2 + 3 * t + rand() * 0.8).toFixed(2)}" fill="${paletteColor(palette, t)}" opacity="${(0.35 + 0.55 * t).toFixed(2)}"/>`,
+    );
+  }
+  parts.push("</g>");
+
+  // Counter-rotating golden spirals
+  const spiralArms = 2 + Math.floor(rand() * 3);
+  parts.push(`<g><animateTransform attributeName="transform" type="rotate" from="360 ${CENTER} ${CENTER}" to="0 ${CENTER} ${CENTER}" dur="${Math.round(dur * 1.6)}s" repeatCount="indefinite"/>`);
+  for (let arm = 0; arm < spiralArms; arm++) {
+    const offset = (arm / spiralArms) * 2 * Math.PI;
+    const pts: string[] = [];
+    for (let s = 0; s <= 600; s++) {
+      const theta = (s / 600) * 12 * Math.PI;
+      const r = 3 * Math.pow(PHI, (theta / (2 * Math.PI)) * 0.9);
+      if (r > maxR) break;
+      pts.push(`${(CENTER + r * Math.cos(theta + offset)).toFixed(1)},${(CENTER + r * Math.sin(theta + offset)).toFixed(1)}`);
+    }
+    parts.push(
+      `<polyline points="${pts.join(" ")}" fill="none" stroke="${palette.glow}" stroke-width="1.6" opacity="0.55" filter="url(#glow)"/>`,
+    );
+  }
+  parts.push("</g>");
+
+  // Pulsing core
+  parts.push(
+    `<circle cx="${CENTER}" cy="${CENTER}" r="10" fill="${palette.stops[3]}" filter="url(#glow)"><animate attributeName="r" values="8;16;8" dur="4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.9;0.5;0.9" dur="4s" repeatCount="indefinite"/></circle>`,
+  );
+
+  traits.push(
+    { traitType: "Complexity", value: "High (Kinetic)" },
+    { traitType: "Rotation Period", value: `${dur}s` },
+    { traitType: "Spiral Arms", value: String(spiralArms) },
+  );
+}
+
 // ---------------------------------------------------------------- entry
 
 const STYLES = [
@@ -360,9 +467,24 @@ const STYLES = [
     description:
       "Parametric orbits and golden-ratio rings tracing Julia-inspired loops — celestial mechanics as generative art.",
   },
+  {
+    key: "Neural Galaxy",
+    render: renderNeuralGalaxy,
+    description:
+      "A machine mind mapped onto the cosmos — golden-angle neurons wired by glowing synapses into a living network.",
+  },
+  {
+    key: "Animated Spiral",
+    render: renderAnimatedSpiral,
+    description:
+      "A living fractal in perpetual motion — counter-rotating golden spirals and a pulsing core, animated natively in vector form.",
+  },
 ] as const;
 
-export function generateArt(seed: number): GeneratedArt {
+export type ArtStyle = (typeof STYLES)[number]["key"];
+export const ART_STYLES = STYLES.map((s) => s.key);
+
+export function generateArt(seed: number, styleOverride?: string): GeneratedArt {
   const rand = mulberry32(seed);
   // Warm up the PRNG — mulberry32's first outputs correlate with small seeds,
   // which would bias palette/style selection.
@@ -371,8 +493,13 @@ export function generateArt(seed: number): GeneratedArt {
   rand();
 
   const palette = PALETTES[Math.floor(rand() * PALETTES.length)]!;
-  const style = STYLES[Math.floor(rand() * STYLES.length)]!;
-  const rotation = style.key === "Cosmic Tree" ? 0 : rand() * 360;
+  const seedStyle = STYLES[Math.floor(rand() * STYLES.length)]!;
+  const style = styleOverride
+    ? (STYLES.find((s) => s.key === styleOverride) ?? seedStyle)
+    : seedStyle;
+  const animated = style.key === "Animated Spiral";
+  const rotation =
+    style.key === "Cosmic Tree" || animated ? 0 : rand() * 360;
 
   const parts = svgHeader(palette, rotation);
   const traits: Trait[] = [
@@ -380,6 +507,7 @@ export function generateArt(seed: number): GeneratedArt {
     { traitType: "Palette", value: palette.name },
     { traitType: "Ratio", value: "φ (Golden)" },
     { traitType: "Sequence", value: "Fibonacci Phyllotaxis" },
+    { traitType: "Animation", value: animated ? "Yes" : "No" },
   ];
 
   style.render(rand, palette, parts, traits);

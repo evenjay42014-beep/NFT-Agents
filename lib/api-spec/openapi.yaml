@@ -68,7 +68,13 @@ paths:
               schema:
                 $ref: "#/components/schemas/Artwork"
         "409":
-          description: Seed already used
+          description: Seed already used (seeds are globally unique regardless of style)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: IPFS upload failed; artwork was not minted
           content:
             application/json:
               schema:
@@ -275,6 +281,9 @@ components:
           description: ipfs:// URI of the uploaded ERC-721 metadata JSON (tokenURI)
         createdAt:
           type: string
+    ArtStyle:
+      type: string
+      enum: ["Golden Fractal", "Fractal Universe", "Cosmic Tree", "Julia Orbit", "Neural Galaxy", "Animated Spiral"]
     ArtworkInput:
       type: object
       properties:
@@ -284,12 +293,22 @@ components:
         name:
           type: ["string", "null"]
           description: Optional custom name; auto-generated if omitted.
+        style:
+          anyOf:
+            - $ref: "#/components/schemas/ArtStyle"
+            - type: "null"
+          description: Force a specific visual style; seed-picked if omitted.
     PreviewInput:
       type: object
       required: [seed]
       properties:
         seed:
           type: integer
+        style:
+          anyOf:
+            - $ref: "#/components/schemas/ArtStyle"
+            - type: "null"
+          description: Force a specific visual style; seed-picked if omitted.
     ArtworkPreview:
       type: object
       required: [seed, svg, palette, traits]

@@ -17,6 +17,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+const ART_STYLES = ["Golden Fractal", "Fractal Universe", "Cosmic Tree", "Julia Orbit", "Neural Galaxy", "Animated Spiral"] as const;
+type StyleChoice = (typeof ART_STYLES)[number] | "auto";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 
@@ -28,6 +32,8 @@ export default function GeneratorPage() {
   
   const [seedInput, setSeedInput] = useState<string>(generateRandomSeed().toString());
   const [nameInput, setNameInput] = useState<string>("");
+  const [styleChoice, setStyleChoice] = useState<StyleChoice>("auto");
+  const styleParam = styleChoice === "auto" ? null : styleChoice;
   
   // Track the seed currently being previewed
   const [activeSeed, setActiveSeed] = useState<number | null>(null);
@@ -80,7 +86,7 @@ export default function GeneratorPage() {
       return;
     }
     setActiveSeed(numericSeed);
-    previewMutation.mutate({ data: { seed: numericSeed } });
+    previewMutation.mutate({ data: { seed: numericSeed, style: styleParam } });
   };
 
   // Render on mount automatically
@@ -96,7 +102,7 @@ export default function GeneratorPage() {
     const newSeed = generateRandomSeed();
     setSeedInput(newSeed.toString());
     setActiveSeed(newSeed);
-    previewMutation.mutate({ data: { seed: newSeed } });
+    previewMutation.mutate({ data: { seed: newSeed, style: styleParam } });
   };
 
   const handleMint = () => {
@@ -104,7 +110,8 @@ export default function GeneratorPage() {
     createMutation.mutate({ 
       data: { 
         seed: activeSeed,
-        name: nameInput.trim() === "" ? null : nameInput.trim()
+        name: nameInput.trim() === "" ? null : nameInput.trim(),
+        style: styleParam
       } 
     });
   };
@@ -216,6 +223,28 @@ export default function GeneratorPage() {
                       <Dices className="w-4 h-4" />
                     </Button>
                   </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="font-mono text-xs uppercase tracking-wider text-muted-foreground">Visual Style</Label>
+                  <Select value={styleChoice} onValueChange={(v) => {
+                    const choice = v as StyleChoice;
+                    setStyleChoice(choice);
+                    // Re-render immediately so the preview always matches what will be minted
+                    if (activeSeed !== null) {
+                      previewMutation.mutate({ data: { seed: activeSeed, style: choice === "auto" ? null : choice } });
+                    }
+                  }}>
+                    <SelectTrigger className="font-mono bg-background/50 border-border/50">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="auto" className="font-mono">Auto (from seed)</SelectItem>
+                      {ART_STYLES.map((s) => (
+                        <SelectItem key={s} value={s} className="font-mono">{s}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <Button 
