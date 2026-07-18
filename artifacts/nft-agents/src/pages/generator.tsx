@@ -35,10 +35,13 @@ export default function GeneratorPage() {
   const [nameInput, setNameInput] = useState<string>("");
   const [styleChoice, setStyleChoice] = useState<StyleChoice>("auto");
   const [zoom, setZoom] = useState<number>(1);
+  const [tweaks, setTweaks] = useState({ brightness: 1, starDensity: 1, glow: 1, nebula: 1 });
   const styleParam = styleChoice === "auto" ? null : styleChoice;
   const ZOOMABLE = ["Fractal Universe", "Angelic Universe", "Deep Space"];
   const zoomEnabled = ZOOMABLE.includes(styleChoice);
   const zoomParam = zoomEnabled ? zoom : null;
+  const tweaksEnabled = styleChoice === "Deep Space";
+  const tweaksParam = tweaksEnabled ? tweaks : null;
   
   // Track the seed currently being previewed
   const [activeSeed, setActiveSeed] = useState<number | null>(null);
@@ -91,7 +94,7 @@ export default function GeneratorPage() {
       return;
     }
     setActiveSeed(numericSeed);
-    previewMutation.mutate({ data: { seed: numericSeed, style: styleParam, zoom: zoomParam } });
+    previewMutation.mutate({ data: { seed: numericSeed, style: styleParam, zoom: zoomParam, tweaks: tweaksParam } });
   };
 
   // Render on mount automatically
@@ -107,7 +110,7 @@ export default function GeneratorPage() {
     const newSeed = generateRandomSeed();
     setSeedInput(newSeed.toString());
     setActiveSeed(newSeed);
-    previewMutation.mutate({ data: { seed: newSeed, style: styleParam, zoom: zoomParam } });
+    previewMutation.mutate({ data: { seed: newSeed, style: styleParam, zoom: zoomParam, tweaks: tweaksParam } });
   };
 
   const handleMint = () => {
@@ -117,7 +120,8 @@ export default function GeneratorPage() {
         seed: activeSeed,
         name: nameInput.trim() === "" ? null : nameInput.trim(),
         style: styleParam,
-        zoom: zoomParam
+        zoom: zoomParam,
+        tweaks: tweaksParam
       } 
     });
   };
@@ -238,7 +242,7 @@ export default function GeneratorPage() {
                     setStyleChoice(choice);
                     // Re-render immediately so the preview always matches what will be minted
                     if (activeSeed !== null) {
-                      previewMutation.mutate({ data: { seed: activeSeed, style: choice === "auto" ? null : choice, zoom: ["Fractal Universe", "Angelic Universe", "Deep Space"].includes(choice) ? zoom : null } });
+                      previewMutation.mutate({ data: { seed: activeSeed, style: choice === "auto" ? null : choice, zoom: ["Fractal Universe", "Angelic Universe", "Deep Space"].includes(choice) ? zoom : null, tweaks: choice === "Deep Space" ? tweaks : null } });
                     }
                   }}>
                     <SelectTrigger className="font-mono bg-background/50 border-border/50">
@@ -268,11 +272,44 @@ export default function GeneratorPage() {
                         const nz = v ?? 1;
                         setZoom(nz);
                         if (activeSeed !== null) {
-                          previewMutation.mutate({ data: { seed: activeSeed, style: styleParam, zoom: nz } });
+                          previewMutation.mutate({ data: { seed: activeSeed, style: styleParam, zoom: nz, tweaks: tweaksParam } });
                         }
                       }}
                     />
                     <p className="font-mono text-[10px] text-muted-foreground">Deeper zoom magnifies the core and reveals micro-spiral worlds.</p>
+                  </div>
+                )}
+
+                {tweaksEnabled && (
+                  <div className="space-y-3">
+                    <Label className="font-mono text-xs uppercase tracking-wider text-muted-foreground">Fine-Tuning</Label>
+                    {([
+                      ["brightness", "Brightness"],
+                      ["starDensity", "Star Density"],
+                      ["glow", "Glow"],
+                      ["nebula", "Nebula"],
+                    ] as const).map(([key, label]) => (
+                      <div key={key} className="space-y-1.5">
+                        <div className="flex items-center justify-between">
+                          <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{label}</span>
+                          <span className="font-mono text-[10px] text-primary">{tweaks[key].toFixed(1)}x</span>
+                        </div>
+                        <Slider
+                          value={[tweaks[key]]}
+                          min={0.5}
+                          max={2}
+                          step={0.1}
+                          onValueChange={([v]) => {
+                            const next = { ...tweaks, [key]: v ?? 1 };
+                            setTweaks(next);
+                            if (activeSeed !== null) {
+                              previewMutation.mutate({ data: { seed: activeSeed, style: styleParam, zoom: zoomParam, tweaks: next } });
+                            }
+                          }}
+                        />
+                      </div>
+                    ))}
+                    <p className="font-mono text-[10px] text-muted-foreground">Tweak the capture before minting — settings are recorded as traits.</p>
                   </div>
                 )}
 

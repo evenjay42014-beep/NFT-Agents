@@ -303,6 +303,11 @@ components:
           minimum: 1
           maximum: 5
           description: Zoom level (1-5) for Fractal Universe, Angelic Universe, and Deep Space — deeper zoom reveals new structure. Ignored by other styles.
+        tweaks:
+          anyOf:
+            - $ref: "#/components/schemas/DeepSpaceTweaks"
+            - type: "null"
+          description: Fine-tuning controls for the Deep Space style. Ignored by other styles.
     PreviewInput:
       type: object
       required: [seed]
@@ -319,6 +324,35 @@ components:
           minimum: 1
           maximum: 5
           description: Zoom level (1-5) for Fractal Universe, Angelic Universe, and Deep Space — deeper zoom reveals new structure. Ignored by other styles.
+        tweaks:
+          anyOf:
+            - $ref: "#/components/schemas/DeepSpaceTweaks"
+            - type: "null"
+          description: Fine-tuning controls for the Deep Space style. Ignored by other styles.
+    DeepSpaceTweaks:
+      type: object
+      description: Multipliers (0.5-2) that fine-tune a Deep Space render before minting.
+      properties:
+        brightness:
+          type: ["number", "null"]
+          minimum: 0.5
+          maximum: 2
+          description: Overall brightness multiplier.
+        starDensity:
+          type: ["number", "null"]
+          minimum: 0.5
+          maximum: 2
+          description: Star field density multiplier.
+        glow:
+          type: ["number", "null"]
+          minimum: 0.5
+          maximum: 2
+          description: Diffraction spike and halo glow multiplier.
+        nebula:
+          type: ["number", "null"]
+          minimum: 0.5
+          maximum: 2
+          description: Nebula intensity multiplier.
     ArtworkPreview:
       type: object
       required: [seed, svg, palette, traits]

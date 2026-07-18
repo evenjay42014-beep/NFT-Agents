@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { ArtStyle } from './artStyle';
+import type { DeepSpaceTweaks } from './deepSpaceTweaks';
 
 export interface ArtworkInput {
   /** Deterministic seed. Random if omitted. */
@@ -24,4 +25,6 @@ export interface ArtworkInput {
      * @nullable
      */
   zoom?: number | null;
+  /** Fine-tuning controls for the Deep Space style. Ignored by other styles. */
+  tweaks?: DeepSpaceTweaks | null;
 }

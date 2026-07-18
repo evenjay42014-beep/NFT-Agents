@@ -56,6 +56,40 @@ export const ArtStyle = {
   Deep_Space: 'Deep Space',
 } as const;
 
+/**
+ * Multipliers (0.5-2) that fine-tune a Deep Space render before minting.
+ */
+export interface DeepSpaceTweaks {
+  /**
+     * Overall brightness multiplier.
+     * @minimum 0.5
+     * @maximum 2
+     * @nullable
+     */
+  brightness?: number | null;
+  /**
+     * Star field density multiplier.
+     * @minimum 0.5
+     * @maximum 2
+     * @nullable
+     */
+  starDensity?: number | null;
+  /**
+     * Diffraction spike and halo glow multiplier.
+     * @minimum 0.5
+     * @maximum 2
+     * @nullable
+     */
+  glow?: number | null;
+  /**
+     * Nebula intensity multiplier.
+     * @minimum 0.5
+     * @maximum 2
+     * @nullable
+     */
+  nebula?: number | null;
+}
+
 export interface ArtworkInput {
   /** Deterministic seed. Random if omitted. */
   seed?: number;
@@ -73,6 +107,8 @@ export interface ArtworkInput {
      * @nullable
      */
   zoom?: number | null;
+  /** Fine-tuning controls for the Deep Space style. Ignored by other styles. */
+  tweaks?: DeepSpaceTweaks | null;
 }
 
 export interface PreviewInput {
@@ -86,6 +122,8 @@ export interface PreviewInput {
      * @nullable
      */
   zoom?: number | null;
+  /** Fine-tuning controls for the Deep Space style. Ignored by other styles. */
+  tweaks?: DeepSpaceTweaks | null;
 }
 
 export interface ArtworkPreview {

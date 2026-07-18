@@ -22,6 +22,7 @@ export const AGENTS = [
   "PricingAgent",
   "SentimentAgent",
   "MarketAgent",
+  "CriticAgent",
 ] as const;
 
 const CONFIDENCE_THRESHOLD = 0.75;
@@ -91,6 +92,21 @@ function agentVote(appeal: number, agent: string): AgentVote {
   };
 }
 
+// CriticAgent (v2.8) — contrarian reviewer that scores each piece 7.5–9.8
+// and critiques stars/nebulae, pushing back on the market's enthusiasm.
+function criticVote(appeal: number): AgentVote {
+  const score = round(7.5 + Math.random() * 2.3, 1);
+  const starsNote = score < 8.5 ? "stars too uniform" : "excellent diffraction spikes";
+  const nebulaeNote = score < 8.8 ? "nebulae need more volume" : "volumetric and realistic nebulae";
+  const suggestion = score < 8.5 ? "increase star density" : "no changes needed";
+  const reason = `Critic score ${score.toFixed(1)}/10 — ${starsNote}; ${nebulaeNote}; ${suggestion}`;
+  // Contrarian: the higher the swarm's appeal, the more skeptical the critic
+  const confidence = round(clamp(score / 10 - (appeal - 0.8) * 0.5, 0.5, 0.95));
+  if (score >= 9.2) return { agent: "CriticAgent", vote: "SELL", confidence, reason };
+  if (score >= 8.5) return { agent: "CriticAgent", vote: "LIST_HIGH", confidence, reason };
+  return { agent: "CriticAgent", vote: "HOLD", confidence, reason };
+}
+
 // ERC-6551 Token Bound Account (simulated, deterministic per token) —
 // mirrors ERC6551TBA.create_tba from the original script
 export function createTba(tokenId: number): string {
@@ -127,7 +143,9 @@ export async function evaluateArtwork(
   const basePrice = appeal * 0.8 + 0.15;
   const suggestedPriceEth = round(basePrice * (1 + (Math.random() * 0.3 - 0.1)));
 
-  const votes = AGENTS.map((agent) => agentVote(appeal, agent));
+  const votes = AGENTS.map((agent) =>
+    agent === "CriticAgent" ? criticVote(appeal) : agentVote(appeal, agent),
+  );
 
   // Confidence filtering + consensus
   const highConf = votes.filter((v) => v.confidence >= CONFIDENCE_THRESHOLD);

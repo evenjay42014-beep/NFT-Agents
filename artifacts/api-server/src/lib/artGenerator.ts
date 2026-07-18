@@ -584,8 +584,24 @@ function renderAngelicUniverse(rand: Rand, palette: Palette, parts: string[], tr
   );
 }
 
-function renderDeepSpace(rand: Rand, palette: Palette, parts: string[], traits: Trait[], zoom = 1) {
+export type DeepSpaceTweaks = {
+  brightness?: number | null;
+  starDensity?: number | null;
+  glow?: number | null;
+  nebula?: number | null;
+};
+
+function tweakValue(v: number | null | undefined): number {
+  return Math.min(2, Math.max(0.5, v ?? 1));
+}
+
+function renderDeepSpace(rand: Rand, palette: Palette, parts: string[], traits: Trait[], zoom = 1, tweaks?: DeepSpaceTweaks) {
   const z = Math.min(5, Math.max(1, zoom));
+  const tBright = tweakValue(tweaks?.brightness);
+  const tStars = tweakValue(tweaks?.starDensity);
+  const tGlow = tweakValue(tweaks?.glow);
+  const tNebula = tweakValue(tweaks?.nebula);
+  const op = (o: number) => Math.min(1, o * tBright).toFixed(2);
   const maxR = SIZE * 0.5;
   // Realistic cosmic tones (inferno-like: deep violet -> ember -> pale gold)
   const cosmic = ["#1b0c41", "#4b0c6b", "#932667", "#dd513a", "#fca50a", "#fcffa4"];
@@ -601,12 +617,12 @@ function renderDeepSpace(rand: Rand, palette: Palette, parts: string[], traits: 
   );
 
   // Soft realistic nebulae
-  const nebulae = 11 + Math.floor(rand() * 6);
+  const nebulae = Math.round((11 + Math.floor(rand() * 6)) * tNebula);
   for (let n = 0; n < nebulae; n++) {
     const c = nebColors[Math.floor(rand() * nebColors.length)]!;
     parts.push(
       `<radialGradient id="dsn${n}" cx="50%" cy="50%" r="50%">` +
-        `<stop offset="0%" stop-color="${c}" stop-opacity="0.22"/>` +
+        `<stop offset="0%" stop-color="${c}" stop-opacity="${(0.22 * Math.min(1.6, tNebula)).toFixed(2)}"/>` +
         `<stop offset="100%" stop-color="${c}" stop-opacity="0"/></radialGradient>`,
       `<circle cx="${(SIZE * (0.05 + rand() * 0.9)).toFixed(0)}" cy="${(SIZE * (0.05 + rand() * 0.9)).toFixed(0)}" r="${(SIZE * (0.15 + rand() * 0.22) * Math.sqrt(z)).toFixed(0)}" fill="url(#dsn${n})"/>`,
     );
@@ -630,10 +646,10 @@ function renderDeepSpace(rand: Rand, palette: Palette, parts: string[], traits: 
   }
 
   // Dense professional star field (~2800 in source; scaled for vector budget)
-  const stars = Math.round((1400 + Math.floor(rand() * 600)) * (1 + (z - 1) * 0.25));
+  const stars = Math.round((1400 + Math.floor(rand() * 600)) * (1 + (z - 1) * 0.25) * tStars);
   for (let s = 0; s < stars; s++) {
     parts.push(
-      `<circle cx="${(rand() * SIZE).toFixed(1)}" cy="${(rand() * SIZE).toFixed(1)}" r="${(0.3 + rand() * 1.6).toFixed(2)}" fill="#ffffff" opacity="${(0.4 + rand() * 0.58).toFixed(2)}"/>`,
+      `<circle cx="${(rand() * SIZE).toFixed(1)}" cy="${(rand() * SIZE).toFixed(1)}" r="${(0.3 + rand() * 1.6).toFixed(2)}" fill="#ffffff" opacity="${op(0.4 + rand() * 0.58)}"/>`,
     );
   }
 
@@ -643,21 +659,21 @@ function renderDeepSpace(rand: Rand, palette: Palette, parts: string[], traits: 
     const bx = rand() * SIZE;
     const by = rand() * SIZE;
     const br = 1.6 + rand() * 2.6;
-    const spike = br * (5 + rand() * 5);
+    const spike = br * (5 + rand() * 5) * tGlow;
     parts.push(
-      `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${(br * 3).toFixed(1)}" fill="#ffeecc" opacity="0.15" filter="url(#glow)"/>`,
-      `<line x1="${(bx - spike).toFixed(1)}" y1="${by.toFixed(1)}" x2="${(bx + spike).toFixed(1)}" y2="${by.toFixed(1)}" stroke="#ffeecc" stroke-width="0.6" opacity="0.5"/>`,
-      `<line x1="${bx.toFixed(1)}" y1="${(by - spike).toFixed(1)}" x2="${bx.toFixed(1)}" y2="${(by + spike).toFixed(1)}" stroke="#ffeecc" stroke-width="0.6" opacity="0.5"/>`,
-      `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${br.toFixed(1)}" fill="#ffeecc" opacity="0.9"/>`,
+      `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${(br * 3 * tGlow).toFixed(1)}" fill="#ffeecc" opacity="${op(0.15)}" filter="url(#glow)"/>`,
+      `<line x1="${(bx - spike).toFixed(1)}" y1="${by.toFixed(1)}" x2="${(bx + spike).toFixed(1)}" y2="${by.toFixed(1)}" stroke="#ffeecc" stroke-width="0.6" opacity="${op(0.5)}"/>`,
+      `<line x1="${bx.toFixed(1)}" y1="${(by - spike).toFixed(1)}" x2="${bx.toFixed(1)}" y2="${(by + spike).toFixed(1)}" stroke="#ffeecc" stroke-width="0.6" opacity="${op(0.5)}"/>`,
+      `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${br.toFixed(1)}" fill="#ffeecc" opacity="${op(0.9)}"/>`,
     );
   }
 
   // Glowing fractal heart — zoom magnifies into finer structure
   const coreR = (26 + rand() * 12) * Math.sqrt(z);
   parts.push(
-    `<circle cx="${CENTER}" cy="${CENTER}" r="${(coreR * 2.6).toFixed(1)}" fill="${cosmic[4]}" opacity="0.12" filter="url(#glow)"/>`,
-    `<circle cx="${CENTER}" cy="${CENTER}" r="${(coreR * 1.3).toFixed(1)}" fill="${cosmic[4]}" opacity="0.3" filter="url(#glow)"/>`,
-    `<circle cx="${CENTER}" cy="${CENTER}" r="${(coreR * 0.55).toFixed(1)}" fill="${cosmic[5]}" opacity="0.9" filter="url(#glow)"/>`,
+    `<circle cx="${CENTER}" cy="${CENTER}" r="${(coreR * 2.6 * tGlow).toFixed(1)}" fill="${cosmic[4]}" opacity="${op(0.12)}" filter="url(#glow)"/>`,
+    `<circle cx="${CENTER}" cy="${CENTER}" r="${(coreR * 1.3).toFixed(1)}" fill="${cosmic[4]}" opacity="${op(0.3)}" filter="url(#glow)"/>`,
+    `<circle cx="${CENTER}" cy="${CENTER}" r="${(coreR * 0.55).toFixed(1)}" fill="${cosmic[5]}" opacity="${op(0.9)}" filter="url(#glow)"/>`,
   );
 
   // Subtle film grain
@@ -668,6 +684,10 @@ function renderDeepSpace(rand: Rand, palette: Palette, parts: string[], traits: 
 
   traits.push(
     { traitType: "Complexity", value: "Ultra (Photorealistic)" },
+    ...(tBright !== 1 ? [{ traitType: "Brightness", value: `${tBright.toFixed(1)}x` }] : []),
+    ...(tStars !== 1 ? [{ traitType: "Star Density", value: `${tStars.toFixed(1)}x` }] : []),
+    ...(tGlow !== 1 ? [{ traitType: "Glow", value: `${tGlow.toFixed(1)}x` }] : []),
+    ...(tNebula !== 1 ? [{ traitType: "Nebula Intensity", value: `${tNebula.toFixed(1)}x` }] : []),
     { traitType: "Nebulae", value: String(nebulae) },
     { traitType: "Dust Filaments", value: String(filaments) },
     { traitType: "Bright Stars", value: String(brightStars) },
@@ -732,7 +752,7 @@ const STYLES = [
 export type ArtStyle = (typeof STYLES)[number]["key"];
 export const ART_STYLES = STYLES.map((s) => s.key);
 
-export function generateArt(seed: number, styleOverride?: string, zoom = 1): GeneratedArt {
+export function generateArt(seed: number, styleOverride?: string, zoom = 1, tweaks?: DeepSpaceTweaks): GeneratedArt {
   const rand = mulberry32(seed);
   // Warm up the PRNG — mulberry32's first outputs correlate with small seeds,
   // which would bias palette/style selection.
@@ -763,7 +783,7 @@ export function generateArt(seed: number, styleOverride?: string, zoom = 1): Gen
   } else if (style.key === "Angelic Universe") {
     renderAngelicUniverse(rand, palette, parts, traits, zoom);
   } else if (style.key === "Deep Space") {
-    renderDeepSpace(rand, palette, parts, traits, zoom);
+    renderDeepSpace(rand, palette, parts, traits, zoom, tweaks);
   } else {
     style.render(rand, palette, parts, traits);
   }

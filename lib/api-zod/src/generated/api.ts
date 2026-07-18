@@ -48,13 +48,31 @@ export const ListArtworksResponse = zod.array(ListArtworksResponseItem)
  */
 export const createArtworkBodyZoomMax = 5;
 
+export const createArtworkBodyTweaksOneBrightnessMin = 0.5;
+export const createArtworkBodyTweaksOneBrightnessMax = 2;
+
+export const createArtworkBodyTweaksOneStarDensityMin = 0.5;
+export const createArtworkBodyTweaksOneStarDensityMax = 2;
+
+export const createArtworkBodyTweaksOneGlowMin = 0.5;
+export const createArtworkBodyTweaksOneGlowMax = 2;
+
+export const createArtworkBodyTweaksOneNebulaMin = 0.5;
+export const createArtworkBodyTweaksOneNebulaMax = 2;
+
 
 
 export const CreateArtworkBody = zod.object({
   "seed": zod.number().optional().describe('Deterministic seed. Random if omitted.'),
   "name": zod.string().nullish().describe('Optional custom name; auto-generated if omitted.'),
   "style": zod.union([zod.enum(['Golden Fractal', 'Fractal Universe', 'Cosmic Tree', 'Julia Orbit', 'Neural Galaxy', 'Animated Spiral', 'Angelic Universe', 'Deep Space']),zod.null()]).optional().describe('Force a specific visual style; seed-picked if omitted.'),
-  "zoom": zod.number().min(1).max(createArtworkBodyZoomMax).nullish().describe('Zoom level (1-5) for Fractal Universe, Angelic Universe, and Deep Space — deeper zoom reveals new structure. Ignored by other styles.')
+  "zoom": zod.number().min(1).max(createArtworkBodyZoomMax).nullish().describe('Zoom level (1-5) for Fractal Universe, Angelic Universe, and Deep Space — deeper zoom reveals new structure. Ignored by other styles.'),
+  "tweaks": zod.union([zod.object({
+  "brightness": zod.number().min(createArtworkBodyTweaksOneBrightnessMin).max(createArtworkBodyTweaksOneBrightnessMax).nullish().describe('Overall brightness multiplier.'),
+  "starDensity": zod.number().min(createArtworkBodyTweaksOneStarDensityMin).max(createArtworkBodyTweaksOneStarDensityMax).nullish().describe('Star field density multiplier.'),
+  "glow": zod.number().min(createArtworkBodyTweaksOneGlowMin).max(createArtworkBodyTweaksOneGlowMax).nullish().describe('Diffraction spike and halo glow multiplier.'),
+  "nebula": zod.number().min(createArtworkBodyTweaksOneNebulaMin).max(createArtworkBodyTweaksOneNebulaMax).nullish().describe('Nebula intensity multiplier.')
+}).describe('Multipliers (0.5-2) that fine-tune a Deep Space render before minting.'),zod.null()]).optional().describe('Fine-tuning controls for the Deep Space style. Ignored by other styles.')
 })
 
 export const CreateArtworkResponse = zod.object({
@@ -133,12 +151,30 @@ export const GetArtworkMetadataResponse = zod.object({
  */
 export const previewArtworkBodyZoomMax = 5;
 
+export const previewArtworkBodyTweaksOneBrightnessMin = 0.5;
+export const previewArtworkBodyTweaksOneBrightnessMax = 2;
+
+export const previewArtworkBodyTweaksOneStarDensityMin = 0.5;
+export const previewArtworkBodyTweaksOneStarDensityMax = 2;
+
+export const previewArtworkBodyTweaksOneGlowMin = 0.5;
+export const previewArtworkBodyTweaksOneGlowMax = 2;
+
+export const previewArtworkBodyTweaksOneNebulaMin = 0.5;
+export const previewArtworkBodyTweaksOneNebulaMax = 2;
+
 
 
 export const PreviewArtworkBody = zod.object({
   "seed": zod.number(),
   "style": zod.union([zod.enum(['Golden Fractal', 'Fractal Universe', 'Cosmic Tree', 'Julia Orbit', 'Neural Galaxy', 'Animated Spiral', 'Angelic Universe', 'Deep Space']),zod.null()]).optional().describe('Force a specific visual style; seed-picked if omitted.'),
-  "zoom": zod.number().min(1).max(previewArtworkBodyZoomMax).nullish().describe('Zoom level (1-5) for Fractal Universe, Angelic Universe, and Deep Space — deeper zoom reveals new structure. Ignored by other styles.')
+  "zoom": zod.number().min(1).max(previewArtworkBodyZoomMax).nullish().describe('Zoom level (1-5) for Fractal Universe, Angelic Universe, and Deep Space — deeper zoom reveals new structure. Ignored by other styles.'),
+  "tweaks": zod.union([zod.object({
+  "brightness": zod.number().min(previewArtworkBodyTweaksOneBrightnessMin).max(previewArtworkBodyTweaksOneBrightnessMax).nullish().describe('Overall brightness multiplier.'),
+  "starDensity": zod.number().min(previewArtworkBodyTweaksOneStarDensityMin).max(previewArtworkBodyTweaksOneStarDensityMax).nullish().describe('Star field density multiplier.'),
+  "glow": zod.number().min(previewArtworkBodyTweaksOneGlowMin).max(previewArtworkBodyTweaksOneGlowMax).nullish().describe('Diffraction spike and halo glow multiplier.'),
+  "nebula": zod.number().min(previewArtworkBodyTweaksOneNebulaMin).max(previewArtworkBodyTweaksOneNebulaMax).nullish().describe('Nebula intensity multiplier.')
+}).describe('Multipliers (0.5-2) that fine-tune a Deep Space render before minting.'),zod.null()]).optional().describe('Fine-tuning controls for the Deep Space style. Ignored by other styles.')
 })
 
 export const PreviewArtworkResponse = zod.object({

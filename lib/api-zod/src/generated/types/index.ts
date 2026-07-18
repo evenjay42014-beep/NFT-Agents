@@ -14,6 +14,7 @@ export * from './artworkInput';
 export * from './artworkPreview';
 export * from './artworkTrait';
 export * from './consensusCount';
+export * from './deepSpaceTweaks';
 export * from './errorResponse';
 export * from './evaluation';
 export * from './evaluationConsensus';
