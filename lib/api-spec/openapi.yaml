@@ -245,7 +245,7 @@ components:
           type: string
     Artwork:
       type: object
-      required: [id, tokenId, name, description, seed, svg, palette, traits, createdAt]
+      required: [id, tokenId, name, description, seed, svg, palette, traits, imageIpfs, metadataIpfs, createdAt]
       properties:
         id:
           type: integer
@@ -267,6 +267,12 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ArtworkTrait"
+        imageIpfs:
+          type: ["string", "null"]
+          description: ipfs:// URI of the uploaded artwork image
+        metadataIpfs:
+          type: ["string", "null"]
+          description: ipfs:// URI of the uploaded ERC-721 metadata JSON (tokenURI)
         createdAt:
           type: string
     ArtworkInput:

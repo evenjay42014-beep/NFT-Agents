@@ -19,6 +19,8 @@ export const artworksTable = pgTable("artworks", {
   seed: integer("seed").notNull().unique(),
   svg: text("svg").notNull(),
   palette: text("palette").notNull(),
+  imageIpfs: text("image_ipfs"),
+  metadataIpfs: text("metadata_ipfs"),
   traits: jsonb("traits").$type<ArtworkTrait[]>().notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });

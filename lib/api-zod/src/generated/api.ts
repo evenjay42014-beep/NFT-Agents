@@ -36,6 +36,8 @@ export const ListArtworksResponseItem = zod.object({
   "traitType": zod.string(),
   "value": zod.string()
 })),
+  "imageIpfs": zod.string().nullable().describe('ipfs:\/\/ URI of the uploaded artwork image'),
+  "metadataIpfs": zod.string().nullable().describe('ipfs:\/\/ URI of the uploaded ERC-721 metadata JSON (tokenURI)'),
   "createdAt": zod.string()
 })
 export const ListArtworksResponse = zod.array(ListArtworksResponseItem)
@@ -61,6 +63,8 @@ export const CreateArtworkResponse = zod.object({
   "traitType": zod.string(),
   "value": zod.string()
 })),
+  "imageIpfs": zod.string().nullable().describe('ipfs:\/\/ URI of the uploaded artwork image'),
+  "metadataIpfs": zod.string().nullable().describe('ipfs:\/\/ URI of the uploaded ERC-721 metadata JSON (tokenURI)'),
   "createdAt": zod.string()
 })
 
@@ -84,6 +88,8 @@ export const GetArtworkResponse = zod.object({
   "traitType": zod.string(),
   "value": zod.string()
 })),
+  "imageIpfs": zod.string().nullable().describe('ipfs:\/\/ URI of the uploaded artwork image'),
+  "metadataIpfs": zod.string().nullable().describe('ipfs:\/\/ URI of the uploaded ERC-721 metadata JSON (tokenURI)'),
   "createdAt": zod.string()
 })
 

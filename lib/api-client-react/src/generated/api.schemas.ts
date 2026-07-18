@@ -29,6 +29,16 @@ export interface Artwork {
   /** Palette trait name (e.g. Aurora, Ember, Tidal) */
   palette: string;
   traits: ArtworkTrait[];
+  /**
+     * ipfs:// URI of the uploaded artwork image
+     * @nullable
+     */
+  imageIpfs: string | null;
+  /**
+     * ipfs:// URI of the uploaded ERC-721 metadata JSON (tokenURI)
+     * @nullable
+     */
+  metadataIpfs: string | null;
   createdAt: string;
 }
 

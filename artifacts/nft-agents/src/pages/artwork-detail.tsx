@@ -347,6 +347,31 @@ export default function ArtworkDetailPage() {
                       </ScrollArea>
                     ) : null}
                   </div>
+                  {(artwork.imageIpfs || artwork.metadataIpfs) && (
+                    <div className="mt-4 flex flex-col gap-2 p-3 bg-card/20 border border-border/30 rounded-sm">
+                      <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">On IPFS</span>
+                      {artwork.imageIpfs && (
+                        <a
+                          href={`https://gateway.pinata.cloud/ipfs/${artwork.imageIpfs.replace("ipfs://", "")}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-mono text-xs break-all text-primary hover:underline"
+                        >
+                          Image: {artwork.imageIpfs}
+                        </a>
+                      )}
+                      {artwork.metadataIpfs && (
+                        <a
+                          href={`https://gateway.pinata.cloud/ipfs/${artwork.metadataIpfs.replace("ipfs://", "")}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-mono text-xs break-all text-primary hover:underline"
+                        >
+                          tokenURI: {artwork.metadataIpfs}
+                        </a>
+                      )}
+                    </div>
+                  )}
                   <div className="mt-4 flex items-center gap-2 text-muted-foreground/60">
                     <Code2 className="w-4 h-4" />
                     <span className="font-mono text-[10px] uppercase tracking-widest">ERC-721 Compatible Format</span>

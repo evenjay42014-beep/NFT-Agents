@@ -21,6 +21,7 @@ import {
   svgToDataUri,
 } from "../lib/artGenerator";
 import { evaluateArtwork } from "../lib/swarmEngine";
+import { uploadToIpfs, buildErc721Metadata } from "../lib/ipfs";
 
 const router: IRouter = Router();
 
@@ -76,6 +77,37 @@ router.post("/artworks", async (req, res): Promise<void> => {
   const art = generateArt(seed);
   const name = parsed.data.name?.trim() || artworkName(tokenId);
 
+  // Real IPFS uploads (image + ERC-721 metadata) — done before the DB
+  // transaction so a network failure never leaves a half-minted record.
+  let imageIpfs: string;
+  let metadataIpfs: string;
+  try {
+    imageIpfs = await uploadToIpfs(
+      `harmonic_ai_${tokenId}.svg`,
+      art.svg,
+      "image/svg+xml",
+    );
+    const metadata = buildErc721Metadata({
+      name,
+      description: art.description,
+      imageIpfs,
+      traits: art.traits.map((t) => ({
+        trait_type: t.traitType,
+        value: t.value,
+      })),
+    });
+    metadataIpfs = await uploadToIpfs(
+      `meta_${tokenId}.json`,
+      JSON.stringify(metadata, null, 2),
+      "application/json",
+    );
+  } catch (err) {
+    res.status(502).json({
+      error: `IPFS upload failed — artwork was not minted. ${err instanceof Error ? err.message : String(err)}`,
+    });
+    return;
+  }
+
   // Mint + swarm evaluation succeed or fail as one unit
   const row = await db.transaction(async (tx) => {
     const [inserted] = await tx
@@ -88,6 +120,8 @@ router.post("/artworks", async (req, res): Promise<void> => {
         svg: art.svg,
         palette: art.palette,
         traits: art.traits,
+        imageIpfs,
+        metadataIpfs,
       })
       .returning();
 
@@ -174,7 +208,7 @@ router.get("/artworks/:id/metadata", async (req, res): Promise<void> => {
     GetArtworkMetadataResponse.parse({
       name: row.name,
       description: row.description,
-      image: svgToDataUri(row.svg),
+      image: row.imageIpfs ?? svgToDataUri(row.svg),
       attributes: row.traits.map((t) => ({
         trait_type: t.traitType,
         value: t.value,
