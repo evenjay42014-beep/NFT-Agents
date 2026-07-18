@@ -41,6 +41,7 @@ export const ListArtworksResponseItem = zod.object({
   "mintStatus": zod.enum(['simulated', 'pending', 'success', 'failed']).describe('On-chain mint status. \"simulated\" when wallet secrets are not configured.'),
   "mintTxHash": zod.string().nullable().describe('Base Sepolia transaction hash when the mint went on-chain'),
   "mintContract": zod.string().nullable().describe('NFT contract address the token was minted on'),
+  "basescanUrl": zod.string().nullable().describe('BaseScan (Sepolia) explorer link for the mint transaction, when one exists'),
   "createdAt": zod.string()
 })
 export const ListArtworksResponse = zod.array(ListArtworksResponseItem)
@@ -70,7 +71,7 @@ export const createArtworkBodyPromptMax = 200;
 export const CreateArtworkBody = zod.object({
   "seed": zod.number().optional().describe('Deterministic seed. Random if omitted.'),
   "name": zod.string().nullish().describe('Optional custom name; auto-generated if omitted.'),
-  "style": zod.union([zod.enum(['Golden Fractal', 'Fractal Universe', 'Cosmic Tree', 'Julia Orbit', 'Neural Galaxy', 'Animated Spiral', 'Angelic Universe', 'Deep Space', 'Solar System', 'Cosmic PFP']),zod.null()]).optional().describe('Force a specific visual style; seed-picked if omitted.'),
+  "style": zod.union([zod.enum(['Golden Fractal', 'Fractal Universe', 'Cosmic Tree', 'Julia Orbit', 'Neural Galaxy', 'Animated Spiral', 'Angelic Universe', 'Deep Space', 'Solar System', 'Cosmic PFP', 'Realistic PFP']),zod.null()]).optional().describe('Force a specific visual style; seed-picked if omitted.'),
   "zoom": zod.number().min(1).max(createArtworkBodyZoomMax).nullish().describe('Zoom level (1-5) for Fractal Universe, Angelic Universe, and Deep Space — deeper zoom reveals new structure. Ignored by other styles.'),
   "tweaks": zod.union([zod.object({
   "brightness": zod.number().min(createArtworkBodyTweaksOneBrightnessMin).max(createArtworkBodyTweaksOneBrightnessMax).nullish().describe('Overall brightness multiplier.'),
@@ -78,7 +79,7 @@ export const CreateArtworkBody = zod.object({
   "glow": zod.number().min(createArtworkBodyTweaksOneGlowMin).max(createArtworkBodyTweaksOneGlowMax).nullish().describe('Diffraction spike and halo glow multiplier.'),
   "nebula": zod.number().min(createArtworkBodyTweaksOneNebulaMin).max(createArtworkBodyTweaksOneNebulaMax).nullish().describe('Nebula intensity multiplier.')
 }).describe('Multipliers (0.5-2) that fine-tune a Deep Space render before minting.'),zod.null()]).optional().describe('Fine-tuning controls for the Deep Space style. Ignored by other styles.'),
-  "prompt": zod.string().max(createArtworkBodyPromptMax).nullish().describe('Natural-language description of the desired look (Deep Space only), e.g. \"golden nebula with bright diffraction spikes\". Keywords set brightness, star density, glow, nebula intensity, and color map. Explicit tweaks override prompt-derived values.'),
+  "prompt": zod.string().max(createArtworkBodyPromptMax).nullish().describe('Natural-language description of the desired look (Deep Space and Realistic PFP styles), e.g. \"golden nebula with bright diffraction spikes\". Keywords set brightness, star density, glow, nebula intensity, and color map. Explicit tweaks override prompt-derived values.'),
   "animateZoom": zod.boolean().nullish().describe('Deep Space only — render as a smoothly animated infinite zoom (eased scale loop, animated natively in the SVG). Ignored by other styles.')
 })
 
@@ -99,6 +100,7 @@ export const CreateArtworkResponse = zod.object({
   "mintStatus": zod.enum(['simulated', 'pending', 'success', 'failed']).describe('On-chain mint status. \"simulated\" when wallet secrets are not configured.'),
   "mintTxHash": zod.string().nullable().describe('Base Sepolia transaction hash when the mint went on-chain'),
   "mintContract": zod.string().nullable().describe('NFT contract address the token was minted on'),
+  "basescanUrl": zod.string().nullable().describe('BaseScan (Sepolia) explorer link for the mint transaction, when one exists'),
   "createdAt": zod.string()
 })
 
@@ -127,6 +129,7 @@ export const GetArtworkResponse = zod.object({
   "mintStatus": zod.enum(['simulated', 'pending', 'success', 'failed']).describe('On-chain mint status. \"simulated\" when wallet secrets are not configured.'),
   "mintTxHash": zod.string().nullable().describe('Base Sepolia transaction hash when the mint went on-chain'),
   "mintContract": zod.string().nullable().describe('NFT contract address the token was minted on'),
+  "basescanUrl": zod.string().nullable().describe('BaseScan (Sepolia) explorer link for the mint transaction, when one exists'),
   "createdAt": zod.string()
 })
 
@@ -182,7 +185,7 @@ export const previewArtworkBodyPromptMax = 200;
 
 export const PreviewArtworkBody = zod.object({
   "seed": zod.number(),
-  "style": zod.union([zod.enum(['Golden Fractal', 'Fractal Universe', 'Cosmic Tree', 'Julia Orbit', 'Neural Galaxy', 'Animated Spiral', 'Angelic Universe', 'Deep Space', 'Solar System', 'Cosmic PFP']),zod.null()]).optional().describe('Force a specific visual style; seed-picked if omitted.'),
+  "style": zod.union([zod.enum(['Golden Fractal', 'Fractal Universe', 'Cosmic Tree', 'Julia Orbit', 'Neural Galaxy', 'Animated Spiral', 'Angelic Universe', 'Deep Space', 'Solar System', 'Cosmic PFP', 'Realistic PFP']),zod.null()]).optional().describe('Force a specific visual style; seed-picked if omitted.'),
   "zoom": zod.number().min(1).max(previewArtworkBodyZoomMax).nullish().describe('Zoom level (1-5) for Fractal Universe, Angelic Universe, and Deep Space — deeper zoom reveals new structure. Ignored by other styles.'),
   "tweaks": zod.union([zod.object({
   "brightness": zod.number().min(previewArtworkBodyTweaksOneBrightnessMin).max(previewArtworkBodyTweaksOneBrightnessMax).nullish().describe('Overall brightness multiplier.'),
@@ -190,7 +193,7 @@ export const PreviewArtworkBody = zod.object({
   "glow": zod.number().min(previewArtworkBodyTweaksOneGlowMin).max(previewArtworkBodyTweaksOneGlowMax).nullish().describe('Diffraction spike and halo glow multiplier.'),
   "nebula": zod.number().min(previewArtworkBodyTweaksOneNebulaMin).max(previewArtworkBodyTweaksOneNebulaMax).nullish().describe('Nebula intensity multiplier.')
 }).describe('Multipliers (0.5-2) that fine-tune a Deep Space render before minting.'),zod.null()]).optional().describe('Fine-tuning controls for the Deep Space style. Ignored by other styles.'),
-  "prompt": zod.string().max(previewArtworkBodyPromptMax).nullish().describe('Natural-language description of the desired look (Deep Space only), e.g. \"golden nebula with bright diffraction spikes\". Keywords set brightness, star density, glow, nebula intensity, and color map. Explicit tweaks override prompt-derived values.'),
+  "prompt": zod.string().max(previewArtworkBodyPromptMax).nullish().describe('Natural-language description of the desired look (Deep Space and Realistic PFP styles), e.g. \"golden nebula with bright diffraction spikes\". Keywords set brightness, star density, glow, nebula intensity, and color map. Explicit tweaks override prompt-derived values.'),
   "animateZoom": zod.boolean().nullish().describe('Deep Space only — render as a smoothly animated infinite zoom (eased scale loop, animated natively in the SVG). Ignored by other styles.')
 })
 

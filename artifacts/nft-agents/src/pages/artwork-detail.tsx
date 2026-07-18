@@ -372,6 +372,22 @@ export default function ArtworkDetailPage() {
                       )}
                     </div>
                   )}
+                  {(artwork.mintStatus !== "simulated" || artwork.basescanUrl) && (
+                    <div className="mt-4 flex flex-col gap-2 p-3 bg-card/20 border border-border/30 rounded-sm">
+                      <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">On-Chain — Base Sepolia</span>
+                      <span className="font-mono text-xs text-foreground/80">Status: {artwork.mintStatus}</span>
+                      {artwork.basescanUrl && (
+                        <a
+                          href={artwork.basescanUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-mono text-xs break-all text-primary hover:underline"
+                        >
+                          View on BaseScan: {artwork.mintTxHash}
+                        </a>
+                      )}
+                    </div>
+                  )}
                   <div className="mt-4 flex items-center gap-2 text-muted-foreground/60">
                     <Code2 className="w-4 h-4" />
                     <span className="font-mono text-[10px] uppercase tracking-widest">ERC-721 Compatible Format</span>

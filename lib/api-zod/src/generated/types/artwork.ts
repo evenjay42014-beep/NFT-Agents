@@ -41,5 +41,10 @@ export interface Artwork {
      * @nullable
      */
   mintContract: string | null;
+  /**
+     * BaseScan (Sepolia) explorer link for the mint transaction, when one exists
+     * @nullable
+     */
+  basescanUrl: string | null;
   createdAt: string;
 }

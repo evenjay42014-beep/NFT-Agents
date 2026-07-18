@@ -20,4 +20,5 @@ export const ArtStyle = {
   Deep_Space: 'Deep Space',
   Solar_System: 'Solar System',
   Cosmic_PFP: 'Cosmic PFP',
+  Realistic_PFP: 'Realistic PFP',
 } as const;

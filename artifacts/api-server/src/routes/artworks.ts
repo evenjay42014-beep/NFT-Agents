@@ -26,8 +26,13 @@ import { mintOnBase, mintingConfigured } from "../lib/baseMinter";
 
 const router: IRouter = Router();
 
-function toApi<T extends { createdAt: Date }>(row: T) {
-  return { ...row, createdAt: row.createdAt.toISOString() };
+function toApi<T extends { createdAt: Date; mintTxHash?: string | null }>(row: T) {
+  return {
+    ...row,
+    createdAt: row.createdAt.toISOString(),
+    // BaseScan explorer link (v3.6) — derived, never stored
+    basescanUrl: row.mintTxHash ? `https://sepolia.basescan.org/tx/${row.mintTxHash}` : null,
+  };
 }
 
 router.get("/artworks", async (req, res): Promise<void> => {

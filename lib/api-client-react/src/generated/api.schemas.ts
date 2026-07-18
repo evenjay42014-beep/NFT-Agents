@@ -64,6 +64,11 @@ export interface Artwork {
      * @nullable
      */
   mintContract: string | null;
+  /**
+     * BaseScan (Sepolia) explorer link for the mint transaction, when one exists
+     * @nullable
+     */
+  basescanUrl: string | null;
   createdAt: string;
 }
 
@@ -81,6 +86,7 @@ export const ArtStyle = {
   Deep_Space: 'Deep Space',
   Solar_System: 'Solar System',
   Cosmic_PFP: 'Cosmic PFP',
+  Realistic_PFP: 'Realistic PFP',
 } as const;
 
 /**
@@ -137,7 +143,7 @@ export interface ArtworkInput {
   /** Fine-tuning controls for the Deep Space style. Ignored by other styles. */
   tweaks?: DeepSpaceTweaks | null;
   /**
-     * Natural-language description of the desired look (Deep Space only), e.g. "golden nebula with bright diffraction spikes". Keywords set brightness, star density, glow, nebula intensity, and color map. Explicit tweaks override prompt-derived values.
+     * Natural-language description of the desired look (Deep Space and Realistic PFP styles), e.g. "golden nebula with bright diffraction spikes". Keywords set brightness, star density, glow, nebula intensity, and color map. Explicit tweaks override prompt-derived values.
      * @maxLength 200
      * @nullable
      */
@@ -163,7 +169,7 @@ export interface PreviewInput {
   /** Fine-tuning controls for the Deep Space style. Ignored by other styles. */
   tweaks?: DeepSpaceTweaks | null;
   /**
-     * Natural-language description of the desired look (Deep Space only), e.g. "golden nebula with bright diffraction spikes". Keywords set brightness, star density, glow, nebula intensity, and color map. Explicit tweaks override prompt-derived values.
+     * Natural-language description of the desired look (Deep Space and Realistic PFP styles), e.g. "golden nebula with bright diffraction spikes". Keywords set brightness, star density, glow, nebula intensity, and color map. Explicit tweaks override prompt-derived values.
      * @maxLength 200
      * @nullable
      */

@@ -251,7 +251,7 @@ components:
           type: string
     Artwork:
       type: object
-      required: [id, tokenId, name, description, seed, svg, palette, traits, imageIpfs, metadataIpfs, mintStatus, mintTxHash, mintContract, createdAt]
+      required: [id, tokenId, name, description, seed, svg, palette, traits, imageIpfs, metadataIpfs, mintStatus, mintTxHash, mintContract, basescanUrl, createdAt]
       properties:
         id:
           type: integer
@@ -289,11 +289,14 @@ components:
         mintContract:
           type: ["string", "null"]
           description: NFT contract address the token was minted on
+        basescanUrl:
+          type: ["string", "null"]
+          description: BaseScan (Sepolia) explorer link for the mint transaction, when one exists
         createdAt:
           type: string
     ArtStyle:
       type: string
-      enum: ["Golden Fractal", "Fractal Universe", "Cosmic Tree", "Julia Orbit", "Neural Galaxy", "Animated Spiral", "Angelic Universe", "Deep Space", "Solar System", "Cosmic PFP"]
+      enum: ["Golden Fractal", "Fractal Universe", "Cosmic Tree", "Julia Orbit", "Neural Galaxy", "Animated Spiral", "Angelic Universe", "Deep Space", "Solar System", "Cosmic PFP", "Realistic PFP"]
     ArtworkInput:
       type: object
       properties:
@@ -321,7 +324,7 @@ components:
         prompt:
           type: ["string", "null"]
           maxLength: 200
-          description: Natural-language description of the desired look (Deep Space only), e.g. "golden nebula with bright diffraction spikes". Keywords set brightness, star density, glow, nebula intensity, and color map. Explicit tweaks override prompt-derived values.
+          description: Natural-language description of the desired look (Deep Space and Realistic PFP styles), e.g. "golden nebula with bright diffraction spikes". Keywords set brightness, star density, glow, nebula intensity, and color map. Explicit tweaks override prompt-derived values.
         animateZoom:
           type: ["boolean", "null"]
           description: Deep Space only — render as a smoothly animated infinite zoom (eased scale loop, animated natively in the SVG). Ignored by other styles.
@@ -349,7 +352,7 @@ components:
         prompt:
           type: ["string", "null"]
           maxLength: 200
-          description: Natural-language description of the desired look (Deep Space only), e.g. "golden nebula with bright diffraction spikes". Keywords set brightness, star density, glow, nebula intensity, and color map. Explicit tweaks override prompt-derived values.
+          description: Natural-language description of the desired look (Deep Space and Realistic PFP styles), e.g. "golden nebula with bright diffraction spikes". Keywords set brightness, star density, glow, nebula intensity, and color map. Explicit tweaks override prompt-derived values.
         animateZoom:
           type: ["boolean", "null"]
           description: Deep Space only — render as a smoothly animated infinite zoom (eased scale loop, animated natively in the SVG). Ignored by other styles.

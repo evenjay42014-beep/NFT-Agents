@@ -21,7 +21,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 
-const ART_STYLES = ["Golden Fractal", "Fractal Universe", "Cosmic Tree", "Julia Orbit", "Neural Galaxy", "Animated Spiral", "Angelic Universe", "Deep Space", "Solar System", "Cosmic PFP"] as const;
+const ART_STYLES = ["Golden Fractal", "Fractal Universe", "Cosmic Tree", "Julia Orbit", "Neural Galaxy", "Animated Spiral", "Angelic Universe", "Deep Space", "Solar System", "Cosmic PFP", "Realistic PFP"] as const;
 type StyleChoice = (typeof ART_STYLES)[number] | "auto";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -44,6 +44,7 @@ export default function GeneratorPage() {
   const zoomEnabled = ZOOMABLE.includes(styleChoice);
   const zoomParam = zoomEnabled ? zoom : null;
   const tweaksEnabled = styleChoice === "Deep Space";
+  const promptEnabled = styleChoice === "Deep Space" || styleChoice === "Realistic PFP";
   // Only send slider values the user actually moved, so prompt-derived
   // settings aren't overridden by untouched defaults.
   const pruneTweaks = (t: typeof tweaks) => {
@@ -51,7 +52,7 @@ export default function GeneratorPage() {
     return entries.length ? Object.fromEntries(entries) : null;
   };
   const tweaksParam = tweaksEnabled ? pruneTweaks(tweaks) : null;
-  const promptParam = tweaksEnabled && prompt.trim() !== "" ? prompt.trim() : null;
+  const promptParam = promptEnabled && prompt.trim() !== "" ? prompt.trim() : null;
   const animateZoomParam = tweaksEnabled ? animateZoom : null;
   
   // Track the seed currently being previewed
@@ -255,7 +256,7 @@ export default function GeneratorPage() {
                     setStyleChoice(choice);
                     // Re-render immediately so the preview always matches what will be minted
                     if (activeSeed !== null) {
-                      previewMutation.mutate({ data: { seed: activeSeed, style: choice === "auto" ? null : choice, zoom: ["Fractal Universe", "Angelic Universe", "Deep Space"].includes(choice) ? zoom : null, tweaks: choice === "Deep Space" ? pruneTweaks(tweaks) : null, prompt: choice === "Deep Space" && prompt.trim() !== "" ? prompt.trim() : null, animateZoom: choice === "Deep Space" ? animateZoom : null } });
+                      previewMutation.mutate({ data: { seed: activeSeed, style: choice === "auto" ? null : choice, zoom: ["Fractal Universe", "Angelic Universe", "Deep Space"].includes(choice) ? zoom : null, tweaks: choice === "Deep Space" ? pruneTweaks(tweaks) : null, prompt: (choice === "Deep Space" || choice === "Realistic PFP") && prompt.trim() !== "" ? prompt.trim() : null, animateZoom: choice === "Deep Space" ? animateZoom : null } });
                     }
                   }}>
                     <SelectTrigger className="font-mono bg-background/50 border-border/50">
@@ -293,12 +294,12 @@ export default function GeneratorPage() {
                   </div>
                 )}
 
-                {tweaksEnabled && (
+                {promptEnabled && (
                   <div className="space-y-2">
-                    <Label className="font-mono text-xs uppercase tracking-wider text-muted-foreground">Describe the Look</Label>
+                    <Label className="font-mono text-xs uppercase tracking-wider text-muted-foreground">{styleChoice === "Realistic PFP" ? "Describe the Character" : "Describe the Look"}</Label>
                     <Input
                       value={prompt}
-                      placeholder='e.g. "golden nebula with bright diffraction spikes"'
+                      placeholder={styleChoice === "Realistic PFP" ? 'e.g. "blonde hair, blue eyes, leather jacket"' : 'e.g. "golden nebula with bright diffraction spikes"'}
                       className="font-mono text-xs bg-background/50 border-border/50"
                       onChange={(e) => setPrompt(e.target.value)}
                       onKeyDown={(e) => {
@@ -312,7 +313,7 @@ export default function GeneratorPage() {
                         }
                       }}
                     />
-                    <p className="font-mono text-[10px] text-muted-foreground">Words like golden, blue, dark, starry, nebula, or ethereal shape the capture. Sliders you move override the prompt.</p>
+                    <p className="font-mono text-[10px] text-muted-foreground">{styleChoice === "Realistic PFP" ? "Words like blonde, black, fair, blue, green, or jacket tune the character's skin, eyes, hair, and clothing." : "Words like golden, blue, dark, starry, nebula, or ethereal shape the capture. Sliders you move override the prompt."}</p>
                   </div>
                 )}
 

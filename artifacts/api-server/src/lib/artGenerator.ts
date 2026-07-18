@@ -959,6 +959,92 @@ function renderCosmicPFP(rand: Rand, palette: Palette, parts: string[], traits: 
   );
 }
 
+// -------------------------------------------------- Realistic PFP (v3.6)
+// Port of the source's ultra-realistic tunable PFP: prompt keywords choose
+// skin tone, eye color, hair color, and clothing; the face has whites, iris,
+// pupil, highlight, eyebrows, nose, lips, scattered hair, a clothing torso,
+// and cyan cosmic glow particles on a deep navy backdrop.
+function renderRealisticPFP(
+  rand: Rand,
+  palette: Palette,
+  parts: string[],
+  traits: Trait[],
+  promptText?: string | null,
+) {
+  const prompt = (promptText || "blonde hair, blue eyes, leather jacket, cosmic background").toLowerCase();
+  const S = 100; // pixels per source unit (content spans roughly ±5)
+  const X = (u: number) => (CENTER + u * S).toFixed(1);
+  const Y = (u: number) => (CENTER - u * S).toFixed(1);
+
+  const skinTone = prompt.includes("fair") || prompt.includes("blonde") ? "#f5d0b0" : "#c48c6a";
+  const skinName = skinTone === "#f5d0b0" ? "Fair" : "Tan";
+  const eyeColor = prompt.includes("blue") ? "#4a90e2" : prompt.includes("green") ? "#2e8b57" : "#8b4513";
+  const eyeName = eyeColor === "#4a90e2" ? "Blue" : eyeColor === "#2e8b57" ? "Green" : "Brown";
+  const hairColor = prompt.includes("blonde") ? "#f4c430" : prompt.includes("black") ? "#2c2c2c" : "#a0522d";
+  const hairName = hairColor === "#f4c430" ? "Blonde" : hairColor === "#2c2c2c" ? "Black" : "Auburn";
+  const clothingColor = prompt.includes("jacket") ? "#2c3e50" : "#e67e22";
+  const clothingName = clothingColor === "#2c3e50" ? "Jacket" : "Casual";
+
+  parts.push(`<rect width="${SIZE}" height="${SIZE}" fill="#0a0a1f"/>`);
+
+  // Face with jawline shading overlay
+  parts.push(
+    `<circle cx="${X(0)}" cy="${Y(0)}" r="${(3.8 * S).toFixed(0)}" fill="${skinTone}" opacity="0.98"/>`,
+    `<circle cx="${X(0)}" cy="${Y(-0.8)}" r="${(3.9 * S).toFixed(0)}" fill="#d4a88a" opacity="0.25"/>`,
+  );
+
+  // Eyes: whites, iris (prompt-tuned), pupil, catchlight
+  for (const ex of [-1.2, 1.2]) {
+    parts.push(
+      `<circle cx="${X(ex)}" cy="${Y(0.8)}" r="${(0.65 * S).toFixed(0)}" fill="#f8f8f8"/>`,
+      `<circle cx="${X(ex)}" cy="${Y(0.8)}" r="${(0.38 * S).toFixed(0)}" fill="${eyeColor}"/>`,
+      `<circle cx="${X(ex)}" cy="${Y(0.8)}" r="${(0.15 * S).toFixed(0)}" fill="#111111"/>`,
+    );
+  }
+  parts.push(`<circle cx="${X(-1.2)}" cy="${Y(0.65)}" r="${(0.08 * S).toFixed(0)}" fill="#ffffff" opacity="0.7"/>`);
+
+  // Eyebrows, nose, lips
+  parts.push(
+    `<line x1="${X(-1.8)}" y1="${Y(1.4)}" x2="${X(-0.6)}" y2="${Y(1.35)}" stroke="#2c2c2c" stroke-width="14" stroke-linecap="round"/>`,
+    `<line x1="${X(0.6)}" y1="${Y(1.4)}" x2="${X(1.8)}" y2="${Y(1.35)}" stroke="#2c2c2c" stroke-width="14" stroke-linecap="round"/>`,
+    `<line x1="${X(0)}" y1="${Y(0.4)}" x2="${X(0)}" y2="${Y(-0.8)}" stroke="#d4a88a" stroke-width="11" stroke-linecap="round"/>`,
+    `<ellipse cx="${X(0)}" cy="${Y(-1.1)}" rx="${(0.7 * S).toFixed(0)}" ry="${(0.225 * S).toFixed(0)}" fill="#e06c75" opacity="0.9"/>`,
+  );
+
+  // Hair — 100 scattered strands hugging the crown of the head (the source
+  // scatters a floating diagonal band; here the strands follow the skull arc
+  // with deterministic jitter so the hair sits on the head)
+  for (let i = 0; i < 100; i++) {
+    const hx = -3.4 + (i / 99) * 6.8;
+    const arcY = Math.sqrt(Math.max(0, 3.95 * 3.95 - hx * hx));
+    const hy = arcY + 0.15 + (rand() + rand() - 1) * 0.4;
+    parts.push(
+      `<circle cx="${X(hx)}" cy="${Y(hy)}" r="10" fill="${hairColor}" opacity="0.92"/>`,
+    );
+  }
+
+  // Clothing torso — kept below the chin (the source's rectangle rises to
+  // y = -1 and covers the mouth; lowered so the lips stay visible)
+  parts.push(
+    `<rect x="${X(-3.5)}" y="${Y(-2.4)}" width="${(7 * S).toFixed(0)}" height="${(1.6 * S).toFixed(0)}" fill="${clothingColor}" opacity="0.95"/>`,
+  );
+
+  // Cosmic glow particles
+  for (let i = 0; i < 120; i++) {
+    parts.push(
+      `<circle cx="${X(-4.5 + rand() * 9)}" cy="${Y(-4.5 + rand() * 9)}" r="2" fill="#00ffff" opacity="0.6"/>`,
+    );
+  }
+
+  traits.push(
+    { traitType: "Character", value: "Ultra-Realistic PFP" },
+    { traitType: "Skin Tone", value: skinName },
+    { traitType: "Eye Color", value: eyeName },
+    { traitType: "Hair", value: hairName },
+    { traitType: "Clothing", value: clothingName },
+  );
+}
+
 // ---------------------------------------------------------------- entry
 
 const STYLES = [
@@ -1022,6 +1108,12 @@ const STYLES = [
     description:
       "A cosmic character portrait — cream moon-face, golden halo, celestial blue aura, and a swirl of rose-curve stardust; a profile picture from another galaxy.",
   },
+  {
+    key: "Realistic PFP",
+    render: renderRealisticPFP,
+    description:
+      "An ultra-realistic tunable portrait — describe the hair, eyes, and clothing and the character appears: layered iris and catchlight eyes, sculpted features, scattered hair strands, and a cosmic glow.",
+  },
 ] as const;
 
 export type ArtStyle = (typeof STYLES)[number]["key"];
@@ -1045,7 +1137,7 @@ export function generateArt(seed: number, styleOverride?: string, zoom = 1, twea
     style.key === "Solar System" ||
     (style.key === "Deep Space" && !!animateZoom);
   const rotation =
-    style.key === "Cosmic Tree" || style.key === "Cosmic PFP" || animated
+    style.key === "Cosmic Tree" || style.key === "Cosmic PFP" || style.key === "Realistic PFP" || animated
       ? 0
       : rand() * 360;
 
@@ -1064,6 +1156,8 @@ export function generateArt(seed: number, styleOverride?: string, zoom = 1, twea
     renderAngelicUniverse(rand, palette, parts, traits, zoom);
   } else if (style.key === "Deep Space") {
     renderDeepSpace(rand, palette, parts, traits, zoom, tweaks, prompt, !!animateZoom);
+  } else if (style.key === "Realistic PFP") {
+    renderRealisticPFP(rand, palette, parts, traits, prompt);
   } else {
     style.render(rand, palette, parts, traits);
   }
