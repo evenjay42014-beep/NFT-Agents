@@ -768,6 +768,87 @@ function renderDeepSpace(rand: Rand, palette: Palette, parts: string[], traits: 
   );
 }
 
+// ---------------------------------------------------------------- Solar System (v3.2)
+
+function renderSolarSystem(rand: Rand, palette: Palette, parts: string[], traits: Trait[]) {
+  // (name, orbit radius in AU-ish units, color, body radius px)
+  const PLANETS: Array<[string, number, string, number]> = [
+    ["Mercury", 0.35, "#aaaaaa", 4],
+    ["Venus", 0.65, "#ffcc88", 6.5],
+    ["Earth", 1.0, "#4a9eff", 7.5],
+    ["Mars", 1.4, "#ff6644", 5.5],
+    ["Jupiter", 2.2, "#ddaa77", 13],
+    ["Saturn", 3.0, "#eedd99", 11],
+    ["Uranus", 4.0, "#aaccff", 9.5],
+    ["Neptune", 4.8, "#4488ff", 9.5],
+    ["Pluto", 5.6, "#cccccc", 3.5],
+  ];
+  const SCALE = 82; // px per distance unit -> Pluto at ~459px from center
+  const BASE_PERIOD = 8; // seconds per revolution at distance 1 (Earth)
+
+  // Space background
+  parts.push(
+    `<radialGradient id="ssBg" cx="50%" cy="50%" r="75%"><stop offset="0%" stop-color="#0a0a1e"/><stop offset="60%" stop-color="#050510"/><stop offset="100%" stop-color="#000004"/></radialGradient>`,
+    `<rect width="${SIZE}" height="${SIZE}" fill="url(#ssBg)"/>`,
+  );
+
+  // Star field (deterministic)
+  const starCount = 420 + Math.floor(rand() * 180);
+  for (let i = 0; i < starCount; i++) {
+    const sx = rand() * SIZE;
+    const sy = rand() * SIZE;
+    const r = 0.4 + rand() * 1.4;
+    const o = 0.3 + rand() * 0.65;
+    parts.push(`<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="${r.toFixed(2)}" fill="#ffffff" opacity="${o.toFixed(2)}"/>`);
+  }
+
+  // Sun with corona glow
+  parts.push(
+    `<radialGradient id="ssSun" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fff8dd"/><stop offset="45%" stop-color="#ffdd88"/><stop offset="100%" stop-color="#ffaa33"/></radialGradient>`,
+    `<radialGradient id="ssCorona" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#ffdd88" stop-opacity="0.55"/><stop offset="100%" stop-color="#ffdd88" stop-opacity="0"/></radialGradient>`,
+    `<circle cx="${CENTER}" cy="${CENTER}" r="60" fill="url(#ssCorona)"/>`,
+    `<circle cx="${CENTER}" cy="${CENTER}" r="19" fill="url(#ssSun)"/>`,
+  );
+
+  // Orbit paths
+  for (const [, dist] of PLANETS) {
+    parts.push(`<circle cx="${CENTER}" cy="${CENTER}" r="${(dist * SCALE).toFixed(1)}" fill="none" stroke="#555555" stroke-width="0.8" opacity="0.3"/>`);
+  }
+
+  // Planets — inner planets move faster (period scales with distance, as in
+  // the source: angular speed proportional to 1/dist). Each starts at a
+  // deterministic random phase so the layout differs per seed.
+  parts.push(`<g transform="translate(${CENTER} ${CENTER})">`);
+  for (const [name, dist, color, radius] of PLANETS) {
+    const phase = Math.floor(rand() * 360);
+    const period = (BASE_PERIOD * dist).toFixed(1);
+    parts.push(
+      `<g transform="rotate(${phase})">`,
+      `<g><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="${period}s" repeatCount="indefinite"/>`,
+      `<g transform="translate(${(dist * SCALE).toFixed(1)} 0)">`,
+      `<circle r="${radius}" fill="${color}" opacity="0.95"/>`,
+    );
+    if (name === "Saturn") {
+      parts.push(`<ellipse rx="${radius * 2}" ry="${radius * 0.55}" fill="none" stroke="#d8c98a" stroke-width="2" opacity="0.7" transform="rotate(-18)"/>`);
+    }
+    if (name === "Earth") {
+      parts.push(
+        `<g><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="1.5s" repeatCount="indefinite"/>`,
+        `<circle cx="14" cy="0" r="2.2" fill="#cccccc"/>`,
+        `</g>`,
+      );
+    }
+    parts.push(`</g></g></g>`);
+  }
+  parts.push(`</g>`);
+
+  traits.push(
+    { traitType: "Bodies", value: "Sun + 9 Planets (incl. Pluto)" },
+    { traitType: "Orbital Mechanics", value: "Period ∝ Distance" },
+    { traitType: "Star Count", value: String(starCount) },
+  );
+}
+
 // ---------------------------------------------------------------- entry
 
 const STYLES = [
@@ -819,6 +900,12 @@ const STYLES = [
     description:
       "An ultra-realistic deep-space capture — ember-toned dust filaments, soft nebulae, diffraction-spiked stars, and a glowing fractal heart in the NASA/JWST tradition.",
   },
+  {
+    key: "Solar System",
+    render: renderSolarSystem,
+    description:
+      "A living orrery — all nine planets, Pluto included, in perpetual orbit around a glowing Sun, inner worlds racing the outer giants, animated natively in vector form.",
+  },
 ] as const;
 
 export type ArtStyle = (typeof STYLES)[number]["key"];
@@ -839,6 +926,7 @@ export function generateArt(seed: number, styleOverride?: string, zoom = 1, twea
     : seedStyle;
   const animated =
     style.key === "Animated Spiral" ||
+    style.key === "Solar System" ||
     (style.key === "Deep Space" && !!animateZoom);
   const rotation =
     style.key === "Cosmic Tree" || animated ? 0 : rand() * 360;

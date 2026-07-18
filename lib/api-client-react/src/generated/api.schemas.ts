@@ -54,6 +54,7 @@ export const ArtStyle = {
   Animated_Spiral: 'Animated Spiral',
   Angelic_Universe: 'Angelic Universe',
   Deep_Space: 'Deep Space',
+  Solar_System: 'Solar System',
 } as const;
 
 /**

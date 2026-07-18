@@ -21,7 +21,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 
-const ART_STYLES = ["Golden Fractal", "Fractal Universe", "Cosmic Tree", "Julia Orbit", "Neural Galaxy", "Animated Spiral", "Angelic Universe", "Deep Space"] as const;
+const ART_STYLES = ["Golden Fractal", "Fractal Universe", "Cosmic Tree", "Julia Orbit", "Neural Galaxy", "Animated Spiral", "Angelic Universe", "Deep Space", "Solar System"] as const;
 type StyleChoice = (typeof ART_STYLES)[number] | "auto";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -357,7 +357,7 @@ export default function GeneratorPage() {
                             const next = { ...tweaks, [key]: v ?? 1 };
                             setTweaks(next);
                             if (activeSeed !== null) {
-                              previewMutation.mutate({ data: { seed: activeSeed, style: styleParam, zoom: zoomParam, tweaks: next } });
+                              previewMutation.mutate({ data: { seed: activeSeed, style: styleParam, zoom: zoomParam, tweaks: pruneTweaks(next), prompt: promptParam, animateZoom: animateZoomParam } });
                             }
                           }}
                         />
