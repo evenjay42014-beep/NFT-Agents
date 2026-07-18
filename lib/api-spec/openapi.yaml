@@ -283,7 +283,7 @@ components:
           type: string
     ArtStyle:
       type: string
-      enum: ["Golden Fractal", "Fractal Universe", "Cosmic Tree", "Julia Orbit", "Neural Galaxy", "Animated Spiral"]
+      enum: ["Golden Fractal", "Fractal Universe", "Cosmic Tree", "Julia Orbit", "Neural Galaxy", "Animated Spiral", "Angelic Universe"]
     ArtworkInput:
       type: object
       properties:

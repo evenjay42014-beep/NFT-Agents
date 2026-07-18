@@ -460,6 +460,101 @@ function renderAnimatedSpiral(rand: Rand, palette: Palette, parts: string[], tra
   );
 }
 
+function renderAngelicUniverse(rand: Rand, palette: Palette, parts: string[], traits: Trait[], zoom = 1) {
+  const z = Math.min(5, Math.max(1, zoom));
+  const maxR = SIZE * 0.5;
+  // Divine palette — gold, white, soft blue, lavender (independent of seed palette)
+  const divine = ["#f5d67b", "#ffffff", "#a8c8f0", "#c9b8e8", "#ffe9b3"];
+  const pick = () => divine[Math.floor(rand() * divine.length)]!;
+
+  // Soft heavenly nebulae
+  const nebulae = 7 + Math.floor(rand() * 5);
+  for (let n = 0; n < nebulae; n++) {
+    const nx = SIZE * (0.1 + rand() * 0.8);
+    const ny = SIZE * (0.1 + rand() * 0.8);
+    const nr = SIZE * (0.14 + rand() * 0.24) * Math.sqrt(z);
+    const c = pick();
+    parts.push(
+      `<radialGradient id="ang${n}" cx="50%" cy="50%" r="50%">` +
+        `<stop offset="0%" stop-color="${c}" stop-opacity="0.35"/>` +
+        `<stop offset="100%" stop-color="${c}" stop-opacity="0"/></radialGradient>`,
+      `<circle cx="${nx.toFixed(0)}" cy="${ny.toFixed(0)}" r="${nr.toFixed(0)}" fill="url(#ang${n})"/>`,
+    );
+  }
+
+  // Radiant light rays from the divine core
+  const rays = 12 + Math.floor(rand() * 12);
+  for (let i = 0; i < rays; i++) {
+    const a = (i / rays) * 2 * Math.PI + rand() * 0.2;
+    const len = maxR * (0.5 + rand() * 0.5);
+    parts.push(
+      `<line x1="${CENTER}" y1="${CENTER}" x2="${(CENTER + len * Math.cos(a)).toFixed(1)}" y2="${(CENTER + len * Math.sin(a)).toFixed(1)}" stroke="#ffe9b3" stroke-width="${(0.6 + rand() * 1.4).toFixed(2)}" opacity="${(0.08 + rand() * 0.12).toFixed(2)}"/>`,
+    );
+  }
+
+  // Golden-ratio halo rings
+  const rings = 4 + Math.floor(rand() * 3);
+  let ringR = 30 * Math.sqrt(z);
+  for (let i = 0; i < rings; i++) {
+    parts.push(
+      `<circle cx="${CENTER}" cy="${CENTER}" r="${ringR.toFixed(1)}" fill="none" stroke="${pick()}" stroke-width="${(0.8 + rand()).toFixed(2)}" opacity="${(0.2 + rand() * 0.25).toFixed(2)}" filter="url(#glow)"/>`,
+    );
+    ringR *= PHI;
+    if (ringR > maxR) break;
+  }
+
+  // Spiral arms of light — softer, brighter than the cosmic version
+  const arms = 2 + Math.floor(rand() * 2);
+  for (let arm = 0; arm < arms; arm++) {
+    const offset = (arm / arms) * 2 * Math.PI;
+    for (let i = 0; i < 450; i++) {
+      const theta = (i / 450) * 5.5 * Math.PI;
+      const r = 12 * Math.pow(PHI, (theta / (2 * Math.PI)) * 2.3) * z;
+      if (r > maxR * 0.95) break;
+      const jitter = (rand() - 0.5) * r * 0.12;
+      const x = CENTER + (r + jitter) * Math.cos(theta + offset);
+      const y = CENTER + (r + jitter) * Math.sin(theta + offset);
+      const t = i / 450;
+      parts.push(
+        `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${((1 + rand() * 2.4) * (1 + (z - 1) * 0.3)).toFixed(2)}" fill="${pick()}" opacity="${(0.4 + 0.5 * t).toFixed(2)}"/>`,
+      );
+      // Deeper zoom reveals hidden heavenly realms — tiny halo clusters
+      const roll = rand();
+      if (z > 1 && roll < 0.04 * (z - 1)) {
+        const hr = 6 + rand() * 10;
+        parts.push(
+          `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${hr.toFixed(1)}" fill="none" stroke="#ffffff" stroke-width="0.6" opacity="0.35"/>`,
+          `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(hr * 0.4).toFixed(1)}" fill="${pick()}" opacity="0.6" filter="url(#glow)"/>`,
+        );
+      }
+    }
+  }
+
+  // Dense bright star field
+  const stars = Math.round((700 + Math.floor(rand() * 500)) * (1 + (z - 1) * 0.35));
+  for (let s = 0; s < stars; s++) {
+    parts.push(
+      `<circle cx="${(rand() * SIZE).toFixed(1)}" cy="${(rand() * SIZE).toFixed(1)}" r="${((0.4 + rand() * 1.8) * (1 + (z - 1) * 0.12)).toFixed(2)}" fill="#ffffff" opacity="${(0.5 + rand() * 0.48).toFixed(2)}"/>`,
+    );
+  }
+
+  // Radiant divine core with layered glow
+  const coreR = (18 + rand() * 8) * Math.sqrt(z);
+  parts.push(
+    `<circle cx="${CENTER}" cy="${CENTER}" r="${(coreR * 2.2).toFixed(1)}" fill="#ffe9b3" opacity="0.15" filter="url(#glow)"/>`,
+    `<circle cx="${CENTER}" cy="${CENTER}" r="${coreR.toFixed(1)}" fill="#ffffff" opacity="0.95" filter="url(#glow)"/>`,
+  );
+
+  traits.push(
+    { traitType: "Complexity", value: "Divine (Ethereal)" },
+    { traitType: "Nebulae", value: String(nebulae) },
+    { traitType: "Light Rays", value: String(rays) },
+    { traitType: "Halo Rings", value: String(rings) },
+    { traitType: "Stars", value: String(stars) },
+    { traitType: "Zoom Level", value: `${z.toFixed(1)}x` },
+  );
+}
+
 // ---------------------------------------------------------------- entry
 
 const STYLES = [
@@ -499,6 +594,12 @@ const STYLES = [
     description:
       "A living fractal in perpetual motion — counter-rotating golden spirals and a pulsing core, animated natively in vector form.",
   },
+  {
+    key: "Angelic Universe",
+    render: renderAngelicUniverse,
+    description:
+      "A window into a heavenly realm — radiant gold and white light, golden-ratio halo rings, and ethereal nebulae; deeper zoom reveals hidden divine worlds.",
+  },
 ] as const;
 
 export type ArtStyle = (typeof STYLES)[number]["key"];
@@ -532,6 +633,8 @@ export function generateArt(seed: number, styleOverride?: string, zoom = 1): Gen
 
   if (style.key === "Fractal Universe") {
     renderFractalUniverse(rand, palette, parts, traits, zoom);
+  } else if (style.key === "Angelic Universe") {
+    renderAngelicUniverse(rand, palette, parts, traits, zoom);
   } else {
     style.render(rand, palette, parts, traits);
   }

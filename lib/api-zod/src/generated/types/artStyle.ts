@@ -16,4 +16,5 @@ export const ArtStyle = {
   Julia_Orbit: 'Julia Orbit',
   Neural_Galaxy: 'Neural Galaxy',
   Animated_Spiral: 'Animated Spiral',
+  Angelic_Universe: 'Angelic Universe',
 } as const;

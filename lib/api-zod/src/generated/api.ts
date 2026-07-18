@@ -53,7 +53,7 @@ export const createArtworkBodyZoomMax = 5;
 export const CreateArtworkBody = zod.object({
   "seed": zod.number().optional().describe('Deterministic seed. Random if omitted.'),
   "name": zod.string().nullish().describe('Optional custom name; auto-generated if omitted.'),
-  "style": zod.union([zod.enum(['Golden Fractal', 'Fractal Universe', 'Cosmic Tree', 'Julia Orbit', 'Neural Galaxy', 'Animated Spiral']),zod.null()]).optional().describe('Force a specific visual style; seed-picked if omitted.'),
+  "style": zod.union([zod.enum(['Golden Fractal', 'Fractal Universe', 'Cosmic Tree', 'Julia Orbit', 'Neural Galaxy', 'Animated Spiral', 'Angelic Universe']),zod.null()]).optional().describe('Force a specific visual style; seed-picked if omitted.'),
   "zoom": zod.number().min(1).max(createArtworkBodyZoomMax).nullish().describe('Zoom level (1-5) for Fractal Universe — deeper zoom reveals new structure. Ignored by other styles.')
 })
 
@@ -137,7 +137,7 @@ export const previewArtworkBodyZoomMax = 5;
 
 export const PreviewArtworkBody = zod.object({
   "seed": zod.number(),
-  "style": zod.union([zod.enum(['Golden Fractal', 'Fractal Universe', 'Cosmic Tree', 'Julia Orbit', 'Neural Galaxy', 'Animated Spiral']),zod.null()]).optional().describe('Force a specific visual style; seed-picked if omitted.'),
+  "style": zod.union([zod.enum(['Golden Fractal', 'Fractal Universe', 'Cosmic Tree', 'Julia Orbit', 'Neural Galaxy', 'Animated Spiral', 'Angelic Universe']),zod.null()]).optional().describe('Force a specific visual style; seed-picked if omitted.'),
   "zoom": zod.number().min(1).max(previewArtworkBodyZoomMax).nullish().describe('Zoom level (1-5) for Fractal Universe — deeper zoom reveals new structure. Ignored by other styles.')
 })
 
