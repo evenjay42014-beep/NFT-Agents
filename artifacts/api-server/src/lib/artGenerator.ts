@@ -792,15 +792,28 @@ function renderSolarSystem(rand: Rand, palette: Palette, parts: string[], traits
     `<rect width="${SIZE}" height="${SIZE}" fill="url(#ssBg)"/>`,
   );
 
-  // Star field (deterministic)
+  // Star field (deterministic) — streams past the Sun to convey the helical
+  // forward drift from the v3.3 source. The GIF slides the Sun off-frame;
+  // here the camera follows the Sun and the stars scroll in a seamless loop:
+  // one band of stars is drawn twice (offset by SIZE) and translated by
+  // exactly one band width per cycle.
   const starCount = 420 + Math.floor(rand() * 180);
+  const DRIFT_PERIOD = 26; // seconds per star-band cycle
+  const starBand: string[] = [];
   for (let i = 0; i < starCount; i++) {
     const sx = rand() * SIZE;
     const sy = rand() * SIZE;
     const r = 0.4 + rand() * 1.4;
     const o = 0.3 + rand() * 0.65;
-    parts.push(`<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="${r.toFixed(2)}" fill="#ffffff" opacity="${o.toFixed(2)}"/>`);
+    starBand.push(`<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="${r.toFixed(2)}" fill="#ffffff" opacity="${o.toFixed(2)}"/>`);
   }
+  parts.push(
+    `<g><animateTransform attributeName="transform" type="translate" from="0 0" to="-${SIZE} 0" dur="${DRIFT_PERIOD}s" repeatCount="indefinite"/>`,
+    ...starBand,
+    `<g transform="translate(${SIZE} 0)">`,
+    ...starBand,
+    `</g></g>`,
+  );
 
   // Sun with corona glow
   parts.push(
@@ -844,7 +857,8 @@ function renderSolarSystem(rand: Rand, palette: Palette, parts: string[], traits
 
   traits.push(
     { traitType: "Bodies", value: "Sun + 9 Planets (incl. Pluto)" },
-    { traitType: "Orbital Mechanics", value: "Period ∝ Distance" },
+    { traitType: "Orbital Mechanics", value: "Kepler's Third Law" },
+    { traitType: "Motion", value: "Helical Drift" },
     { traitType: "Star Count", value: String(starCount) },
   );
 }
