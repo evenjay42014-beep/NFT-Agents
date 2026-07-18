@@ -1,7 +1,12 @@
 /**
  * Generative art engine — TypeScript port of the original nft_agents.py
- * GenerativeArtAgent. Renders golden-ratio / Fibonacci phyllotaxis fractal
- * spirals as deterministic SVG from a numeric seed.
+ * GenerativeArtAgent (v1.8: diverse fractal universe generation).
+ *
+ * Each seed deterministically picks one of four visual styles:
+ *  - Golden Fractal   (phyllotaxis + golden spirals + recursive branches)
+ *  - Fractal Universe (deep space: nebulae, star field, galaxy arms)
+ *  - Cosmic Tree      (recursive golden-angle branching organism)
+ *  - Julia Orbit      (orbital rings + parametric orbit curves)
  */
 
 const PHI = (1 + Math.sqrt(5)) / 2;
@@ -16,6 +21,7 @@ export type GeneratedArt = {
   traits: Trait[];
   name: string;
   description: string;
+  style: string;
 };
 
 // Deterministic PRNG (mulberry32)
@@ -85,22 +91,10 @@ function paletteColor(p: Palette, t: number): string {
   return lerpColor(p.stops[i]!, p.stops[i + 1]!, scaled - i);
 }
 
-export function generateArt(seed: number): GeneratedArt {
-  const rand = mulberry32(seed);
-  // Warm up the PRNG — mulberry32's first outputs correlate with small seeds,
-  // which would bias palette selection.
-  rand();
-  rand();
-  rand();
+type Rand = () => number;
 
-  const palette = PALETTES[Math.floor(rand() * PALETTES.length)]!;
-  const turns = 8 + Math.floor(rand() * 8); // spiral turns 8-15
-  const dots = 900 + Math.floor(rand() * 900); // phyllotaxis dots
-  const branchDepth = 3 + Math.floor(rand() * 3); // recursive branches 3-5
-  const rotation = rand() * 360;
-
-  const parts: string[] = [];
-  parts.push(
+function svgHeader(palette: Palette, rotation: number): string[] {
+  return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIZE} ${SIZE}">`,
     `<defs><radialGradient id="bg" cx="50%" cy="50%" r="75%">` +
       `<stop offset="0%" stop-color="${lerpColor(palette.background, palette.stops[0]!, 0.25)}"/>` +
@@ -110,11 +104,19 @@ export function generateArt(seed: number): GeneratedArt {
       `<feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`,
     `<rect width="${SIZE}" height="${SIZE}" fill="url(#bg)"/>`,
     `<g transform="rotate(${rotation.toFixed(1)} ${CENTER} ${CENTER})">`,
-  );
+  ];
+}
+
+// ---------------------------------------------------------------- styles
+
+function renderGoldenFractal(rand: Rand, palette: Palette, parts: string[], traits: Trait[]) {
+  const turns = 8 + Math.floor(rand() * 8);
+  const dots = 900 + Math.floor(rand() * 900);
+  const branchDepth = 3 + Math.floor(rand() * 3);
+  const maxR = SIZE * 0.46;
 
   // Phyllotaxis dots — golden angle placement (Fibonacci sunflower pattern)
   const goldenAngle = Math.PI * (3 - Math.sqrt(5));
-  const maxR = SIZE * 0.46;
   const dotScale = maxR / Math.sqrt(dots);
   for (let i = 0; i < dots; i++) {
     const r = dotScale * Math.sqrt(i);
@@ -128,7 +130,7 @@ export function generateArt(seed: number): GeneratedArt {
     );
   }
 
-  // Golden logarithmic spirals (polyline approximation of r = e^(θ/2π)·φ^(θ/2π))
+  // Golden logarithmic spirals
   const spiralArms = 2 + Math.floor(rand() * 3);
   for (let arm = 0; arm < spiralArms; arm++) {
     const offset = (arm / spiralArms) * 2 * Math.PI;
@@ -148,7 +150,7 @@ export function generateArt(seed: number): GeneratedArt {
     );
   }
 
-  // Recursive fractal branches, shrinking by 0.6 each level (as in the original)
+  // Recursive fractal branches, shrinking by 0.6 each level
   for (let level = 0; level < branchDepth; level++) {
     const scale = Math.pow(0.6, level + 1);
     const branches = 5 + level * 3;
@@ -168,34 +170,233 @@ export function generateArt(seed: number): GeneratedArt {
     }
   }
 
-  parts.push("</g></svg>");
-
   const complexity =
     branchDepth >= 5 ? "Very High (Recursive)" : branchDepth === 4 ? "High (Recursive)" : "Moderate";
-
-  const traits: Trait[] = [
-    { traitType: "Style", value: "Golden Fractal" },
-    { traitType: "Palette", value: palette.name },
+  traits.push(
     { traitType: "Complexity", value: complexity },
-    { traitType: "Ratio", value: "φ (Golden)" },
-    { traitType: "Sequence", value: "Fibonacci Phyllotaxis" },
     { traitType: "Spiral Arms", value: String(spiralArms) },
     { traitType: "Spiral Turns", value: String(turns) },
     { traitType: "Branch Depth", value: String(branchDepth) },
+  );
+}
+
+function renderFractalUniverse(rand: Rand, palette: Palette, parts: string[], traits: Trait[]) {
+  const maxR = SIZE * 0.5;
+  const nebulae = 4 + Math.floor(rand() * 4);
+  const stars = 500 + Math.floor(rand() * 400);
+  const galaxyArms = 2 + Math.floor(rand() * 3);
+
+  // Nebula clouds — layered soft radial blobs
+  for (let n = 0; n < nebulae; n++) {
+    const nx = SIZE * (0.15 + rand() * 0.7);
+    const ny = SIZE * (0.15 + rand() * 0.7);
+    const nr = SIZE * (0.12 + rand() * 0.22);
+    const c = paletteColor(palette, 0.2 + rand() * 0.6);
+    const id = `neb${n}`;
+    parts.push(
+      `<radialGradient id="${id}" cx="50%" cy="50%" r="50%">` +
+        `<stop offset="0%" stop-color="${c}" stop-opacity="0.5"/>` +
+        `<stop offset="100%" stop-color="${c}" stop-opacity="0"/></radialGradient>`,
+      `<circle cx="${nx.toFixed(0)}" cy="${ny.toFixed(0)}" r="${nr.toFixed(0)}" fill="url(#${id})"/>`,
+    );
+  }
+
+  // Galaxy spiral arms — dots scattered along logarithmic spirals
+  for (let arm = 0; arm < galaxyArms; arm++) {
+    const offset = (arm / galaxyArms) * 2 * Math.PI;
+    for (let i = 0; i < 550; i++) {
+      const theta = (i / 550) * 6.5 * Math.PI;
+      const r = 10 * Math.pow(PHI, (theta / (2 * Math.PI)) * 2.45);
+      if (r > maxR * 0.95) break;
+      const jitter = (rand() - 0.5) * r * 0.16;
+      const x = CENTER + (r + jitter) * Math.cos(theta + offset);
+      const y = CENTER + (r + jitter) * Math.sin(theta + offset);
+      const t = i / 550;
+      parts.push(
+        `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(1.2 + rand() * 2.8).toFixed(2)}" fill="${paletteColor(palette, 0.35 + 0.65 * t)}" opacity="${(0.5 + rand() * 0.45).toFixed(2)}"/>`,
+      );
+    }
+  }
+
+  // Star field
+  for (let s = 0; s < stars; s++) {
+    const x = rand() * SIZE;
+    const y = rand() * SIZE;
+    const size = 0.4 + rand() * 1.6;
+    parts.push(
+      `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${size.toFixed(2)}" fill="#ffffff" opacity="${(0.25 + rand() * 0.65).toFixed(2)}"/>`,
+    );
+  }
+
+  // Bright galactic core
+  parts.push(
+    `<circle cx="${CENTER}" cy="${CENTER}" r="${(14 + rand() * 10).toFixed(1)}" fill="${palette.stops[3]}" opacity="0.9" filter="url(#glow)"/>`,
+  );
+
+  traits.push(
+    { traitType: "Complexity", value: "Cosmic (Layered)" },
+    { traitType: "Nebulae", value: String(nebulae) },
+    { traitType: "Stars", value: String(stars) },
+    { traitType: "Galaxy Arms", value: String(galaxyArms) },
+  );
+}
+
+function renderCosmicTree(rand: Rand, palette: Palette, parts: string[], traits: Trait[]) {
+  const depth = 7 + Math.floor(rand() * 3); // 7-9 recursion levels
+  const splitAngle = 0.35 + rand() * 0.35;
+  let segments = 0;
+
+  const branch = (x: number, y: number, angle: number, len: number, level: number) => {
+    if (level >= depth || len < 4) return;
+    const x2 = x + Math.cos(angle) * len;
+    const y2 = y + Math.sin(angle) * len;
+    const t = level / depth;
+    segments++;
+    parts.push(
+      `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${paletteColor(palette, t)}" stroke-width="${(6 * (1 - t) + 0.4).toFixed(2)}" opacity="${(0.85 - 0.5 * t).toFixed(2)}" stroke-linecap="round"/>`,
+    );
+    if (level >= depth - 2) {
+      // Blossom at branch tips
+      parts.push(
+        `<circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="${(2 + rand() * 3).toFixed(1)}" fill="${palette.glow}" opacity="${(0.4 + rand() * 0.5).toFixed(2)}" filter="url(#glow)"/>`,
+      );
+    }
+    const shrink = 1 / PHI + (rand() - 0.5) * 0.08; // golden-ratio shrink
+    branch(x2, y2, angle - splitAngle + (rand() - 0.5) * 0.15, len * shrink, level + 1);
+    branch(x2, y2, angle + splitAngle + (rand() - 0.5) * 0.15, len * shrink, level + 1);
+    if (rand() < 0.25) {
+      branch(x2, y2, angle + (rand() - 0.5) * 0.3, len * shrink * 0.85, level + 1);
+    }
+  };
+
+  branch(CENTER, SIZE * 0.92, -Math.PI / 2, SIZE * 0.22, 0);
+
+  // Ground glow
+  parts.push(
+    `<ellipse cx="${CENTER}" cy="${(SIZE * 0.93).toFixed(0)}" rx="${(SIZE * 0.3).toFixed(0)}" ry="18" fill="${palette.stops[1]}" opacity="0.25" filter="url(#glow)"/>`,
+  );
+
+  traits.push(
+    { traitType: "Complexity", value: depth >= 9 ? "Very High (Recursive)" : "High (Recursive)" },
+    { traitType: "Recursion Depth", value: String(depth) },
+    { traitType: "Branch Segments", value: String(segments) },
+  );
+}
+
+function renderJuliaOrbit(rand: Rand, palette: Palette, parts: string[], traits: Trait[]) {
+  const maxR = SIZE * 0.44;
+  const rings = 5 + Math.floor(rand() * 5);
+  const orbits = 3 + Math.floor(rand() * 3);
+
+  // Concentric golden-ratio rings
+  for (let i = 0; i < rings; i++) {
+    const r = maxR / Math.pow(PHI, i * 0.55);
+    const t = i / rings;
+    parts.push(
+      `<circle cx="${CENTER}" cy="${CENTER}" r="${r.toFixed(1)}" fill="none" stroke="${paletteColor(palette, t)}" stroke-width="${(1.4 - t).toFixed(2)}" opacity="${(0.35 + 0.25 * t).toFixed(2)}" stroke-dasharray="${rand() < 0.4 ? "6 10" : "none"}"/>`,
+    );
+  }
+
+  // Parametric orbit curves (Lissajous-like, julia-inspired loops)
+  for (let o = 0; o < orbits; o++) {
+    const a = 2 + Math.floor(rand() * 4);
+    const b = 3 + Math.floor(rand() * 4);
+    const phase = rand() * Math.PI * 2;
+    const rad = maxR * (0.45 + rand() * 0.5);
+    const pts: string[] = [];
+    for (let s = 0; s <= 720; s++) {
+      const t = (s / 720) * Math.PI * 2;
+      const x = CENTER + rad * Math.sin(a * t + phase) * Math.cos(t);
+      const y = CENTER + rad * Math.sin(b * t) * Math.sin(t + phase * 0.5);
+      pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+    }
+    parts.push(
+      `<polyline points="${pts.join(" ")}" fill="none" stroke="${paletteColor(palette, 0.25 + (o / orbits) * 0.7)}" stroke-width="1.1" opacity="0.6" filter="url(#glow)"/>`,
+    );
+  }
+
+  // Orbiting bodies along the outermost ring
+  const bodies = 8 + Math.floor(rand() * 10);
+  for (let i = 0; i < bodies; i++) {
+    const a = rand() * Math.PI * 2;
+    const r = maxR * (0.3 + rand() * 0.68);
+    parts.push(
+      `<circle cx="${(CENTER + r * Math.cos(a)).toFixed(1)}" cy="${(CENTER + r * Math.sin(a)).toFixed(1)}" r="${(2 + rand() * 5).toFixed(1)}" fill="${paletteColor(palette, rand())}" opacity="${(0.5 + rand() * 0.4).toFixed(2)}"/>`,
+    );
+  }
+
+  traits.push(
+    { traitType: "Complexity", value: "High (Parametric)" },
+    { traitType: "Orbit Rings", value: String(rings) },
+    { traitType: "Orbit Curves", value: String(orbits) },
+    { traitType: "Bodies", value: String(bodies) },
+  );
+}
+
+// ---------------------------------------------------------------- entry
+
+const STYLES = [
+  {
+    key: "Golden Fractal",
+    render: renderGoldenFractal,
+    description:
+      "A mathematically perfect fusion of Fibonacci spirals, golden ratio symmetry, and recursive fractals. Designed to captivate AI pattern recognition systems.",
+  },
+  {
+    key: "Fractal Universe",
+    render: renderFractalUniverse,
+    description:
+      "Deep space rendered from pure mathematics — nebulae, star fields, and golden-ratio galaxy arms folded into a single fractal cosmos.",
+  },
+  {
+    key: "Cosmic Tree",
+    render: renderCosmicTree,
+    description:
+      "A recursive organism grown by the golden ratio — every branch splits and shrinks by φ, blooming into fractal light at its tips.",
+  },
+  {
+    key: "Julia Orbit",
+    render: renderJuliaOrbit,
+    description:
+      "Parametric orbits and golden-ratio rings tracing Julia-inspired loops — celestial mechanics as generative art.",
+  },
+] as const;
+
+export function generateArt(seed: number): GeneratedArt {
+  const rand = mulberry32(seed);
+  // Warm up the PRNG — mulberry32's first outputs correlate with small seeds,
+  // which would bias palette/style selection.
+  rand();
+  rand();
+  rand();
+
+  const palette = PALETTES[Math.floor(rand() * PALETTES.length)]!;
+  const style = STYLES[Math.floor(rand() * STYLES.length)]!;
+  const rotation = style.key === "Cosmic Tree" ? 0 : rand() * 360;
+
+  const parts = svgHeader(palette, rotation);
+  const traits: Trait[] = [
+    { traitType: "Style", value: style.key },
+    { traitType: "Palette", value: palette.name },
+    { traitType: "Ratio", value: "φ (Golden)" },
+    { traitType: "Sequence", value: "Fibonacci Phyllotaxis" },
   ];
+
+  style.render(rand, palette, parts, traits);
+  parts.push("</g></svg>");
 
   return {
     svg: parts.join(""),
     palette: palette.name,
     traits,
     name: "", // filled in by caller with token id
-    description:
-      "A mathematically perfect fusion of Fibonacci spirals, golden ratio symmetry, and recursive fractals. Designed to captivate AI pattern recognition systems.",
+    description: style.description,
+    style: style.key,
   };
 }
 
-export function artworkName(tokenId: number): string {
-  return `AI-Harmonic #${tokenId} — Golden Fractal`;
+export function artworkName(tokenId: number, style = "Golden Fractal"): string {
+  return `AI-Harmonic #${tokenId} — ${style}`;
 }
 
 export function svgToDataUri(svg: string): string {
