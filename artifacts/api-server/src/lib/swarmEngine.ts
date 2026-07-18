@@ -91,6 +91,18 @@ function agentVote(appeal: number, agent: string): AgentVote {
   };
 }
 
+// ERC-6551 Token Bound Account (simulated, deterministic per token) —
+// mirrors ERC6551TBA.create_tba from the original script
+export function createTba(tokenId: number): string {
+  let h = 0x6551 ^ tokenId;
+  const hex: string[] = [];
+  for (let i = 0; i < 40; i++) {
+    h = Math.imul(h ^ (h >>> 13), 0x5bd1e995) >>> 0;
+    hex.push((h & 0xf).toString(16));
+  }
+  return `0x${hex.join("")}`;
+}
+
 /**
  * Run the full swarm evaluation for a freshly minted artwork and persist it.
  * Mirrors NFTCoordinator.generate_and_vote + _auto_list_nft.
@@ -136,8 +148,11 @@ export async function evaluateArtwork(
   let listed = false;
   let sold = false;
   let soldPriceEth: number | null = null;
+  let tbaAddress: string | null = null;
   if (consensus === "SELL") {
     listed = true;
+    // Auto-listing creates a Token Bound Account for the piece (ERC-6551, simulated)
+    tbaAddress = createTba(tokenId);
     if (Math.random() < 0.65) {
       sold = true;
       soldPriceEth = round(suggestedPriceEth * 0.95);
@@ -159,6 +174,7 @@ export async function evaluateArtwork(
       listed,
       sold,
       soldPriceEth,
+      tbaAddress,
     })
     .returning();
 

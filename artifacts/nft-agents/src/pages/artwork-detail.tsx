@@ -270,6 +270,15 @@ export default function ArtworkDetailPage() {
                             )}
                           </div>
                         </div>
+
+                        {evaluation.tbaAddress && (
+                          <div className="flex flex-col gap-1 pt-2 border-t border-border/30">
+                            <span className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                              <Fingerprint className="w-3 h-3" /> Token Bound Account (ERC-6551)
+                            </span>
+                            <span className="font-mono text-xs break-all text-muted-foreground">{evaluation.tbaAddress}</span>
+                          </div>
+                        )}
                       </div>
 
                       {/* Agent Votes */}

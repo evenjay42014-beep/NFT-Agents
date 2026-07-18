@@ -24,6 +24,7 @@ function toApi(row: typeof evaluationsTable.$inferSelect) {
     listed: row.listed,
     sold: row.sold,
     soldPriceEth: row.soldPriceEth,
+    tbaAddress: row.tbaAddress,
     createdAt: row.createdAt.toISOString(),
   };
 }

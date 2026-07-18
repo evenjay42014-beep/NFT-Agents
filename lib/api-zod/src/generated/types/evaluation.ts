@@ -24,5 +24,10 @@ export interface Evaluation {
   sold: boolean;
   /** @nullable */
   soldPriceEth: number | null;
+  /**
+     * Simulated ERC-6551 Token Bound Account address, created when the swarm auto-lists a piece
+     * @nullable
+     */
+  tbaAddress: string | null;
   createdAt: string;
 }

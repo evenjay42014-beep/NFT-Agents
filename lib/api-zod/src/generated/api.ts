@@ -158,6 +158,7 @@ export const GetArtworkEvaluationResponse = zod.object({
   "listed": zod.boolean().describe('Whether the swarm auto-listed the piece (SELL consensus)'),
   "sold": zod.boolean(),
   "soldPriceEth": zod.number().nullable(),
+  "tbaAddress": zod.string().nullable().describe('Simulated ERC-6551 Token Bound Account address, created when the swarm auto-lists a piece'),
   "createdAt": zod.string()
 })
 
@@ -182,6 +183,7 @@ export const ListEvaluationsResponseItem = zod.object({
   "listed": zod.boolean().describe('Whether the swarm auto-listed the piece (SELL consensus)'),
   "sold": zod.boolean(),
   "soldPriceEth": zod.number().nullable(),
+  "tbaAddress": zod.string().nullable().describe('Simulated ERC-6551 Token Bound Account address, created when the swarm auto-lists a piece'),
   "createdAt": zod.string()
 })
 export const ListEvaluationsResponse = zod.array(ListEvaluationsResponseItem)

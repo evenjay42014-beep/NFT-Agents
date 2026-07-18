@@ -364,6 +364,7 @@ components:
           listed,
           sold,
           soldPriceEth,
+          tbaAddress,
           createdAt,
         ]
       properties:
@@ -395,6 +396,9 @@ components:
           type: boolean
         soldPriceEth:
           type: ["number", "null"]
+        tbaAddress:
+          type: ["string", "null"]
+          description: Simulated ERC-6551 Token Bound Account address, created when the swarm auto-lists a piece
         createdAt:
           type: string
     TraitWeight:

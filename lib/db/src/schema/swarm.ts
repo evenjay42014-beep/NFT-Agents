@@ -33,6 +33,7 @@ export const evaluationsTable = pgTable("evaluations", {
   listed: boolean("listed").notNull().default(false),
   sold: boolean("sold").notNull().default(false),
   soldPriceEth: real("sold_price_eth"),
+  tbaAddress: text("tba_address"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
