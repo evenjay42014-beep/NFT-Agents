@@ -841,6 +841,22 @@ function renderSolarSystem(rand: Rand, palette: Palette, parts: string[], traits
       `<g transform="translate(${(dist * SCALE).toFixed(1)} 0)">`,
       `<circle r="${radius}" fill="${color}" opacity="0.95"/>`,
     );
+    // Long fading trail (v3.3): dots placed at trailing angles inside the
+    // rotating frame sweep along the orbit behind the planet like a comet
+    // tail — the vector-native equivalent of the source's position-history
+    // corkscrew trails.
+    const TRAIL_DOTS = 16;
+    const trailSweep = 34; // degrees of orbit covered by the trail
+    parts.push(`</g>`); // leave the translate group; trail dots use their own rotations
+    for (let t = 1; t <= TRAIL_DOTS; t++) {
+      const off = (t / TRAIL_DOTS) * trailSweep;
+      const alpha = (1 - t / TRAIL_DOTS) * 0.55;
+      const r = radius * (0.85 - (t / TRAIL_DOTS) * 0.55);
+      parts.push(
+        `<circle transform="rotate(${(-off).toFixed(1)}) translate(${(dist * SCALE).toFixed(1)} 0)" r="${r.toFixed(2)}" fill="${color}" opacity="${alpha.toFixed(2)}"/>`,
+      );
+    }
+    parts.push(`<g transform="translate(${(dist * SCALE).toFixed(1)} 0)">`);
     if (name === "Saturn") {
       parts.push(`<ellipse rx="${radius * 2}" ry="${radius * 0.55}" fill="none" stroke="#d8c98a" stroke-width="2" opacity="0.7" transform="rotate(-18)"/>`);
     }
