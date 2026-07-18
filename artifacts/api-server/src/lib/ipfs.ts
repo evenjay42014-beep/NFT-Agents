@@ -6,7 +6,9 @@
  * no silent fallbacks.
  */
 
-const PINATA_UPLOAD_URL = "https://uploads.pinata.cloud/v3/files";
+// Legacy pinning endpoint — works with scoped API keys (the v3 files API
+// requires a broader key scope and returns 401 for pinning-scoped keys).
+const PINATA_UPLOAD_URL = "https://api.pinata.cloud/pinning/pinFileToIPFS";
 
 export function ipfsConfigured(): boolean {
   return Boolean(process.env.PINATA_JWT);
@@ -24,8 +26,6 @@ export async function uploadToIpfs(
 
   const form = new FormData();
   form.append("file", new Blob([content], { type: mimeType }), fileName);
-  // Public network so the CID is retrievable via public IPFS gateways
-  form.append("network", "public");
 
   const res = await fetch(PINATA_UPLOAD_URL, {
     method: "POST",
@@ -38,8 +38,8 @@ export async function uploadToIpfs(
     throw new Error(`Pinata upload failed (${res.status}): ${body.slice(0, 300)}`);
   }
 
-  const json = (await res.json()) as { data?: { cid?: string }; cid?: string };
-  const cid = json.data?.cid ?? json.cid;
+  const json = (await res.json()) as { IpfsHash?: string };
+  const cid = json.IpfsHash;
   if (!cid) {
     throw new Error("Pinata upload succeeded but no CID returned");
   }
