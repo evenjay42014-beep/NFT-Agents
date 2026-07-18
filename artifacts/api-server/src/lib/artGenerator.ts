@@ -180,17 +180,18 @@ function renderGoldenFractal(rand: Rand, palette: Palette, parts: string[], trai
   );
 }
 
-function renderFractalUniverse(rand: Rand, palette: Palette, parts: string[], traits: Trait[]) {
+function renderFractalUniverse(rand: Rand, palette: Palette, parts: string[], traits: Trait[], zoom = 1) {
+  const z = Math.min(5, Math.max(1, zoom));
   const maxR = SIZE * 0.5;
   const nebulae = 4 + Math.floor(rand() * 4);
-  const stars = 500 + Math.floor(rand() * 400);
+  const stars = Math.round((500 + Math.floor(rand() * 400)) * (1 + (z - 1) * 0.4));
   const galaxyArms = 2 + Math.floor(rand() * 3);
 
-  // Nebula clouds — layered soft radial blobs
+  // Nebula clouds — layered soft radial blobs (magnified with zoom)
   for (let n = 0; n < nebulae; n++) {
     const nx = SIZE * (0.15 + rand() * 0.7);
     const ny = SIZE * (0.15 + rand() * 0.7);
-    const nr = SIZE * (0.12 + rand() * 0.22);
+    const nr = SIZE * (0.12 + rand() * 0.22) * Math.sqrt(z);
     const c = paletteColor(palette, 0.2 + rand() * 0.6);
     const id = `neb${n}`;
     parts.push(
@@ -201,36 +202,54 @@ function renderFractalUniverse(rand: Rand, palette: Palette, parts: string[], tr
     );
   }
 
-  // Galaxy spiral arms — dots scattered along logarithmic spirals
+  // Galaxy spiral arms — dots scattered along logarithmic spirals.
+  // Zoom magnifies the central region: radii scale by z, dots outside the
+  // frame are culled, and deeper zoom reveals micro-spiral "new worlds".
   for (let arm = 0; arm < galaxyArms; arm++) {
     const offset = (arm / galaxyArms) * 2 * Math.PI;
     for (let i = 0; i < 550; i++) {
       const theta = (i / 550) * 6.5 * Math.PI;
-      const r = 10 * Math.pow(PHI, (theta / (2 * Math.PI)) * 2.45);
+      const r = 10 * Math.pow(PHI, (theta / (2 * Math.PI)) * 2.45) * z;
       if (r > maxR * 0.95) break;
       const jitter = (rand() - 0.5) * r * 0.16;
       const x = CENTER + (r + jitter) * Math.cos(theta + offset);
       const y = CENTER + (r + jitter) * Math.sin(theta + offset);
       const t = i / 550;
       parts.push(
-        `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(1.2 + rand() * 2.8).toFixed(2)}" fill="${paletteColor(palette, 0.35 + 0.65 * t)}" opacity="${(0.5 + rand() * 0.45).toFixed(2)}"/>`,
+        `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${((1.2 + rand() * 2.8) * (1 + (z - 1) * 0.35)).toFixed(2)}" fill="${paletteColor(palette, 0.35 + 0.65 * t)}" opacity="${(0.5 + rand() * 0.45).toFixed(2)}"/>`,
       );
+
+      // Deeper zoom reveals micro-spiral systems around some arm dots
+      const microRoll = rand();
+      if (z > 1 && microRoll < 0.05 * (z - 1)) {
+        const mr = 8 + rand() * 14;
+        const mDots = 10 + Math.floor(rand() * 10);
+        const mSpin = rand() * 2 * Math.PI;
+        for (let m = 0; m < mDots; m++) {
+          const mt = m / mDots;
+          const ma = mSpin + mt * 4 * Math.PI;
+          const mrr = mr * mt;
+          parts.push(
+            `<circle cx="${(x + mrr * Math.cos(ma)).toFixed(1)}" cy="${(y + mrr * Math.sin(ma)).toFixed(1)}" r="${(0.5 + mt * 1.2).toFixed(2)}" fill="${paletteColor(palette, 0.6 + 0.4 * mt)}" opacity="${(0.4 + 0.5 * mt).toFixed(2)}"/>`,
+          );
+        }
+      }
     }
   }
 
-  // Star field
+  // Star field — denser at deeper zoom
   for (let s = 0; s < stars; s++) {
     const x = rand() * SIZE;
     const y = rand() * SIZE;
-    const size = 0.4 + rand() * 1.6;
+    const size = (0.4 + rand() * 1.6) * (1 + (z - 1) * 0.15);
     parts.push(
       `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${size.toFixed(2)}" fill="#ffffff" opacity="${(0.25 + rand() * 0.65).toFixed(2)}"/>`,
     );
   }
 
-  // Bright galactic core
+  // Bright galactic core — grows as we dive toward it
   parts.push(
-    `<circle cx="${CENTER}" cy="${CENTER}" r="${(14 + rand() * 10).toFixed(1)}" fill="${palette.stops[3]}" opacity="0.9" filter="url(#glow)"/>`,
+    `<circle cx="${CENTER}" cy="${CENTER}" r="${((14 + rand() * 10) * Math.sqrt(z)).toFixed(1)}" fill="${palette.stops[3]}" opacity="0.9" filter="url(#glow)"/>`,
   );
 
   traits.push(
@@ -238,6 +257,7 @@ function renderFractalUniverse(rand: Rand, palette: Palette, parts: string[], tr
     { traitType: "Nebulae", value: String(nebulae) },
     { traitType: "Stars", value: String(stars) },
     { traitType: "Galaxy Arms", value: String(galaxyArms) },
+    { traitType: "Zoom Level", value: `${z.toFixed(1)}x` },
   );
 }
 
@@ -484,7 +504,7 @@ const STYLES = [
 export type ArtStyle = (typeof STYLES)[number]["key"];
 export const ART_STYLES = STYLES.map((s) => s.key);
 
-export function generateArt(seed: number, styleOverride?: string): GeneratedArt {
+export function generateArt(seed: number, styleOverride?: string, zoom = 1): GeneratedArt {
   const rand = mulberry32(seed);
   // Warm up the PRNG — mulberry32's first outputs correlate with small seeds,
   // which would bias palette/style selection.
@@ -510,7 +530,11 @@ export function generateArt(seed: number, styleOverride?: string): GeneratedArt 
     { traitType: "Animation", value: animated ? "Yes" : "No" },
   ];
 
-  style.render(rand, palette, parts, traits);
+  if (style.key === "Fractal Universe") {
+    renderFractalUniverse(rand, palette, parts, traits, zoom);
+  } else {
+    style.render(rand, palette, parts, traits);
+  }
   parts.push("</g></svg>");
 
   return {

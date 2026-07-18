@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Slider } from "@/components/ui/slider";
 
 const ART_STYLES = ["Golden Fractal", "Fractal Universe", "Cosmic Tree", "Julia Orbit", "Neural Galaxy", "Animated Spiral"] as const;
 type StyleChoice = (typeof ART_STYLES)[number] | "auto";
@@ -33,7 +34,10 @@ export default function GeneratorPage() {
   const [seedInput, setSeedInput] = useState<string>(generateRandomSeed().toString());
   const [nameInput, setNameInput] = useState<string>("");
   const [styleChoice, setStyleChoice] = useState<StyleChoice>("auto");
+  const [zoom, setZoom] = useState<number>(1);
   const styleParam = styleChoice === "auto" ? null : styleChoice;
+  const zoomEnabled = styleChoice === "Fractal Universe";
+  const zoomParam = zoomEnabled ? zoom : null;
   
   // Track the seed currently being previewed
   const [activeSeed, setActiveSeed] = useState<number | null>(null);
@@ -86,7 +90,7 @@ export default function GeneratorPage() {
       return;
     }
     setActiveSeed(numericSeed);
-    previewMutation.mutate({ data: { seed: numericSeed, style: styleParam } });
+    previewMutation.mutate({ data: { seed: numericSeed, style: styleParam, zoom: zoomParam } });
   };
 
   // Render on mount automatically
@@ -102,7 +106,7 @@ export default function GeneratorPage() {
     const newSeed = generateRandomSeed();
     setSeedInput(newSeed.toString());
     setActiveSeed(newSeed);
-    previewMutation.mutate({ data: { seed: newSeed, style: styleParam } });
+    previewMutation.mutate({ data: { seed: newSeed, style: styleParam, zoom: zoomParam } });
   };
 
   const handleMint = () => {
@@ -111,7 +115,8 @@ export default function GeneratorPage() {
       data: { 
         seed: activeSeed,
         name: nameInput.trim() === "" ? null : nameInput.trim(),
-        style: styleParam
+        style: styleParam,
+        zoom: zoomParam
       } 
     });
   };
@@ -232,7 +237,7 @@ export default function GeneratorPage() {
                     setStyleChoice(choice);
                     // Re-render immediately so the preview always matches what will be minted
                     if (activeSeed !== null) {
-                      previewMutation.mutate({ data: { seed: activeSeed, style: choice === "auto" ? null : choice } });
+                      previewMutation.mutate({ data: { seed: activeSeed, style: choice === "auto" ? null : choice, zoom: choice === "Fractal Universe" ? zoom : null } });
                     }
                   }}>
                     <SelectTrigger className="font-mono bg-background/50 border-border/50">
@@ -246,6 +251,29 @@ export default function GeneratorPage() {
                     </SelectContent>
                   </Select>
                 </div>
+
+                {zoomEnabled && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <Label className="font-mono text-xs uppercase tracking-wider text-muted-foreground">Zoom Depth</Label>
+                      <span className="font-mono text-xs text-primary">{zoom.toFixed(1)}x</span>
+                    </div>
+                    <Slider
+                      value={[zoom]}
+                      min={1}
+                      max={5}
+                      step={0.5}
+                      onValueChange={([v]) => {
+                        const nz = v ?? 1;
+                        setZoom(nz);
+                        if (activeSeed !== null) {
+                          previewMutation.mutate({ data: { seed: activeSeed, style: styleParam, zoom: nz } });
+                        }
+                      }}
+                    />
+                    <p className="font-mono text-[10px] text-muted-foreground">Deeper zoom magnifies the core and reveals micro-spiral worlds.</p>
+                  </div>
+                )}
 
                 <Button 
                   className="w-full font-mono text-xs uppercase tracking-widest h-10 group" 
