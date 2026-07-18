@@ -96,10 +96,11 @@ export default function GeneratorPage() {
 
   // v3.6 — Hyperreal AI PFP via Replicate (single-shot: generates and mints)
   const [hyperrealPrompt, setHyperrealPrompt] = useState<string>("");
+  const [hyperrealStyle, setHyperrealStyle] = useState<"hyperreal" | "cartoon">("hyperreal");
   const hyperrealMutation = useCreateHyperrealArtwork({
     mutation: {
       onSuccess: (data) => {
-        toast.success(`Hyperreal PFP minted as Token #${data.tokenId}`);
+        toast.success(`AI PFP minted as Token #${data.tokenId}`);
         setMintedTokenId(data.tokenId);
         setMintedArtworkId(data.id);
         queryClient.invalidateQueries({ queryKey: getListArtworksQueryKey() });
@@ -447,6 +448,16 @@ export default function GeneratorPage() {
                 <h2 className="font-mono text-sm uppercase tracking-widest">Hyperreal AI PFP</h2>
               </div>
               <div className="space-y-2">
+                <Label className="font-mono text-xs uppercase tracking-wider text-muted-foreground">Style</Label>
+                <Select value={hyperrealStyle} onValueChange={(v) => setHyperrealStyle(v as "hyperreal" | "cartoon")}>
+                  <SelectTrigger className="font-mono text-xs bg-background/50 border-border/50">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="hyperreal" className="font-mono text-xs">Hyper-Realistic</SelectItem>
+                    <SelectItem value="cartoon" className="font-mono text-xs">Cartoonish</SelectItem>
+                  </SelectContent>
+                </Select>
                 <Label className="font-mono text-xs uppercase tracking-wider text-muted-foreground">Describe the Portrait</Label>
                 <Input
                   value={hyperrealPrompt}
@@ -455,13 +466,15 @@ export default function GeneratorPage() {
                   placeholder='e.g. "blonde hair, blue eyes, leather jacket, cosmic background"'
                 />
                 <p className="font-mono text-[10px] text-muted-foreground">
-                  Generates a photorealistic AI portrait via Replicate and mints it in one step — no preview. Each generation uses your Replicate credits.
+                  {hyperrealStyle === "cartoon"
+                    ? "Generates a stylized cartoon portrait via Replicate and mints it in one step — no preview. Each generation uses your Replicate credits."
+                    : "Generates a photorealistic AI portrait via Replicate and mints it in one step — no preview. Each generation uses your Replicate credits."}
                 </p>
               </div>
               <Button
                 className="w-full font-mono text-sm uppercase tracking-widest h-12 bg-primary text-primary-foreground hover:bg-primary/90 transition-all"
                 disabled={hyperrealMutation.isPending || hyperrealPrompt.trim().length < 3}
-                onClick={() => hyperrealMutation.mutate({ data: { prompt: hyperrealPrompt.trim(), name: nameInput.trim() || null } })}
+                onClick={() => hyperrealMutation.mutate({ data: { prompt: hyperrealPrompt.trim(), name: nameInput.trim() || null, style: hyperrealStyle } })}
               >
                 {hyperrealMutation.isPending ? (
                   <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Generating &amp; Minting...</>

@@ -89,6 +89,17 @@ export const ArtStyle = {
   Realistic_PFP: 'Realistic PFP',
 } as const;
 
+/**
+ * Visual style — photorealistic ("hyperreal") or stylized cute ("cartoon")
+ */
+export type HyperrealInputStyle = typeof HyperrealInputStyle[keyof typeof HyperrealInputStyle];
+
+
+export const HyperrealInputStyle = {
+  hyperreal: 'hyperreal',
+  cartoon: 'cartoon',
+} as const;
+
 export interface HyperrealInput {
   /**
      * Description of the desired portrait, e.g. "blonde hair, blue eyes, leather jacket, cosmic background"
@@ -101,6 +112,8 @@ export interface HyperrealInput {
      * @nullable
      */
   name?: string | null;
+  /** Visual style — photorealistic ("hyperreal") or stylized cute ("cartoon") */
+  style?: HyperrealInputStyle;
 }
 
 /**

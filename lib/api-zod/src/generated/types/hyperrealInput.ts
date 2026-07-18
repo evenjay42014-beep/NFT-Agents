@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { HyperrealInputStyle } from './hyperrealInputStyle';
 
 export interface HyperrealInput {
   /**
@@ -18,4 +19,6 @@ export interface HyperrealInput {
      * @nullable
      */
   name?: string | null;
+  /** Visual style — photorealistic ("hyperreal") or stylized cute ("cartoon") */
+  style?: HyperrealInputStyle;
 }

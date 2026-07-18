@@ -21,6 +21,7 @@ export * from './evaluation';
 export * from './evaluationConsensus';
 export * from './healthStatus';
 export * from './hyperrealInput';
+export * from './hyperrealInputStyle';
 export * from './listArtworksParams';
 export * from './nftMetadata';
 export * from './nftMetadataAttribute';

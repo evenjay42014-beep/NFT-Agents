@@ -18,8 +18,13 @@ function token(): string {
   return t;
 }
 
-// Mirrors the source's gen3_prompt template.
-export function buildHyperrealPrompt(userPrompt: string): string {
+export type PfpStyle = "hyperreal" | "cartoon";
+
+// Mirrors the source's gen3_prompt templates (hyperreal + cartoon style toggle).
+export function buildHyperrealPrompt(userPrompt: string, style: PfpStyle = "hyperreal"): string {
+  if (style === "cartoon") {
+    return `cartoonish cute PFP portrait, stylized, vibrant colors, ${userPrompt}, clean bold outlines, expressive face, playful character design`;
+  }
   return `hyperrealistic photorealistic PFP portrait, ultra-detailed face, cinematic lighting, ${userPrompt}, high resolution, 8k, intricate details, lifelike skin texture, realistic eyes, professional studio photography`;
 }
 
@@ -48,11 +53,11 @@ async function pollPrediction(id: string): Promise<Prediction> {
  * Generates a hyperreal AI portrait and returns it wrapped in an SVG
  * (base64-embedded raster) so it flows through the existing SVG pipeline.
  */
-export async function generateHyperrealPfp(userPrompt: string): Promise<{
+export async function generateHyperrealPfp(userPrompt: string, style: PfpStyle = "hyperreal"): Promise<{
   svg: string;
   fullPrompt: string;
 }> {
-  const fullPrompt = buildHyperrealPrompt(userPrompt);
+  const fullPrompt = buildHyperrealPrompt(userPrompt, style);
 
   const createRes = await fetch(`${REPLICATE_API}/models/${MODEL_PATH}/predictions`, {
     method: "POST",

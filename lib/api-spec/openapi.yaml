@@ -351,6 +351,11 @@ components:
         name:
           type: ["string", "null"]
           description: Optional artwork name; auto-generated when omitted
+        style:
+          type: string
+          enum: [hyperreal, cartoon]
+          default: hyperreal
+          description: Visual style — photorealistic ("hyperreal") or stylized cute ("cartoon")
     ArtworkInput:
       type: object
       properties:
