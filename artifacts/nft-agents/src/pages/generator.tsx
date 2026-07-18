@@ -21,7 +21,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 
-const ART_STYLES = ["Golden Fractal", "Fractal Universe", "Cosmic Tree", "Julia Orbit", "Neural Galaxy", "Animated Spiral", "Angelic Universe", "Deep Space", "Solar System"] as const;
+const ART_STYLES = ["Golden Fractal", "Fractal Universe", "Cosmic Tree", "Julia Orbit", "Neural Galaxy", "Animated Spiral", "Angelic Universe", "Deep Space", "Solar System", "Cosmic PFP"] as const;
 type StyleChoice = (typeof ART_STYLES)[number] | "auto";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";

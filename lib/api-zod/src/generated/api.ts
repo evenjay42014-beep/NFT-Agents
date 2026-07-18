@@ -70,7 +70,7 @@ export const createArtworkBodyPromptMax = 200;
 export const CreateArtworkBody = zod.object({
   "seed": zod.number().optional().describe('Deterministic seed. Random if omitted.'),
   "name": zod.string().nullish().describe('Optional custom name; auto-generated if omitted.'),
-  "style": zod.union([zod.enum(['Golden Fractal', 'Fractal Universe', 'Cosmic Tree', 'Julia Orbit', 'Neural Galaxy', 'Animated Spiral', 'Angelic Universe', 'Deep Space', 'Solar System']),zod.null()]).optional().describe('Force a specific visual style; seed-picked if omitted.'),
+  "style": zod.union([zod.enum(['Golden Fractal', 'Fractal Universe', 'Cosmic Tree', 'Julia Orbit', 'Neural Galaxy', 'Animated Spiral', 'Angelic Universe', 'Deep Space', 'Solar System', 'Cosmic PFP']),zod.null()]).optional().describe('Force a specific visual style; seed-picked if omitted.'),
   "zoom": zod.number().min(1).max(createArtworkBodyZoomMax).nullish().describe('Zoom level (1-5) for Fractal Universe, Angelic Universe, and Deep Space — deeper zoom reveals new structure. Ignored by other styles.'),
   "tweaks": zod.union([zod.object({
   "brightness": zod.number().min(createArtworkBodyTweaksOneBrightnessMin).max(createArtworkBodyTweaksOneBrightnessMax).nullish().describe('Overall brightness multiplier.'),
@@ -182,7 +182,7 @@ export const previewArtworkBodyPromptMax = 200;
 
 export const PreviewArtworkBody = zod.object({
   "seed": zod.number(),
-  "style": zod.union([zod.enum(['Golden Fractal', 'Fractal Universe', 'Cosmic Tree', 'Julia Orbit', 'Neural Galaxy', 'Animated Spiral', 'Angelic Universe', 'Deep Space', 'Solar System']),zod.null()]).optional().describe('Force a specific visual style; seed-picked if omitted.'),
+  "style": zod.union([zod.enum(['Golden Fractal', 'Fractal Universe', 'Cosmic Tree', 'Julia Orbit', 'Neural Galaxy', 'Animated Spiral', 'Angelic Universe', 'Deep Space', 'Solar System', 'Cosmic PFP']),zod.null()]).optional().describe('Force a specific visual style; seed-picked if omitted.'),
   "zoom": zod.number().min(1).max(previewArtworkBodyZoomMax).nullish().describe('Zoom level (1-5) for Fractal Universe, Angelic Universe, and Deep Space — deeper zoom reveals new structure. Ignored by other styles.'),
   "tweaks": zod.union([zod.object({
   "brightness": zod.number().min(previewArtworkBodyTweaksOneBrightnessMin).max(previewArtworkBodyTweaksOneBrightnessMax).nullish().describe('Overall brightness multiplier.'),

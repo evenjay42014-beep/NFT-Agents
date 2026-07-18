@@ -80,6 +80,7 @@ export const ArtStyle = {
   Angelic_Universe: 'Angelic Universe',
   Deep_Space: 'Deep Space',
   Solar_System: 'Solar System',
+  Cosmic_PFP: 'Cosmic PFP',
 } as const;
 
 /**

@@ -891,6 +891,74 @@ function renderSolarSystem(rand: Rand, palette: Palette, parts: string[], traits
   );
 }
 
+// ------------------------------------------------------ Cosmic PFP (v3.6)
+// Port of the source's CosmicPFPGenerator — a cosmic character portrait:
+// soft blue aura, cream face, golden halo ring, dark eyes and mouth, and a
+// pink four-petal rose-curve particle swarm (r = 2.6 + 0.8·sin 4θ).
+function renderCosmicPFP(rand: Rand, palette: Palette, parts: string[], traits: Trait[]) {
+  // Matplotlib source spans roughly ±5.5 units; map onto the 1024px canvas.
+  const S = 85; // pixels per source unit
+  const X = (u: number) => (CENTER + u * S).toFixed(1);
+  const Y = (u: number) => (CENTER - u * S).toFixed(1); // SVG y-axis flips
+
+  parts.push(`<rect width="${SIZE}" height="${SIZE}" fill="#000000"/>`);
+
+  // Sparse star backdrop (deterministic per seed)
+  const starCount = 140 + Math.floor(rand() * 80);
+  for (let i = 0; i < starCount; i++) {
+    parts.push(
+      `<circle cx="${(rand() * SIZE).toFixed(1)}" cy="${(rand() * SIZE).toFixed(1)}" r="${(0.4 + rand() * 1.2).toFixed(2)}" fill="#ffffff" opacity="${(0.3 + rand() * 0.6).toFixed(2)}"/>`,
+    );
+  }
+
+  // Blue aura behind the face — Circle((0,0), 4.2, '#aaccff', alpha 0.3)
+  parts.push(
+    `<radialGradient id="pfpAura" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#aaccff" stop-opacity="0.34"/><stop offset="75%" stop-color="#aaccff" stop-opacity="0.22"/><stop offset="100%" stop-color="#aaccff" stop-opacity="0"/></radialGradient>`,
+    `<circle cx="${X(0)}" cy="${Y(0)}" r="${(4.2 * S).toFixed(0)}" fill="url(#pfpAura)"/>`,
+  );
+
+  // Pink rose-curve particle swarm — 800 points of r = 2.6 + 0.8·sin(4θ),
+  // offset down by 0.8, drawn beneath the face like cosmic hair.
+  const particles = 800;
+  for (let i = 0; i < particles; i++) {
+    const theta = (i / particles) * 6 * Math.PI;
+    const r = 2.6 + 0.8 * Math.sin(theta * 4);
+    const px = r * Math.cos(theta);
+    const py = r * Math.sin(theta) - 0.8;
+    parts.push(
+      `<circle cx="${X(px)}" cy="${Y(py)}" r="2.4" fill="#ffccff" opacity="0.75"/>`,
+    );
+  }
+
+  // Golden halo ring — Circle((0,-3.2), 1.4, fill=False, '#ffdd88', lw 12)
+  parts.push(
+    `<circle cx="${X(0)}" cy="${Y(-3.2)}" r="${(1.4 * S).toFixed(0)}" fill="none" stroke="#ffdd88" stroke-width="22" opacity="0.85"/>`,
+  );
+
+  // Cream face — Circle((0,0), 2.8, '#f8e8d0', alpha 0.95)
+  parts.push(
+    `<circle cx="${X(0)}" cy="${Y(0)}" r="${(2.8 * S).toFixed(0)}" fill="#f8e8d0" opacity="0.95"/>`,
+  );
+
+  // Eyes at (±1.2, 0.6), r 0.45 — dark
+  parts.push(
+    `<circle cx="${X(-1.2)}" cy="${Y(0.6)}" r="${(0.45 * S).toFixed(0)}" fill="#111111"/>`,
+    `<circle cx="${X(1.2)}" cy="${Y(0.6)}" r="${(0.45 * S).toFixed(0)}" fill="#111111"/>`,
+  );
+
+  // Mouth — line from (-1.5,-1.2) to (1.5,-1.2)
+  parts.push(
+    `<line x1="${X(-1.5)}" y1="${Y(-1.2)}" x2="${X(1.5)}" y2="${Y(-1.2)}" stroke="#111111" stroke-width="10" stroke-linecap="round"/>`,
+  );
+
+  traits.push(
+    { traitType: "Character", value: "Cosmic PFP" },
+    { traitType: "Halo", value: "Golden Ring" },
+    { traitType: "Aura", value: "Celestial Blue" },
+    { traitType: "Particles", value: "Rose Curve (4-petal)" },
+  );
+}
+
 // ---------------------------------------------------------------- entry
 
 const STYLES = [
@@ -948,6 +1016,12 @@ const STYLES = [
     description:
       "A living orrery — all nine planets, Pluto included, in perpetual orbit around a glowing Sun, inner worlds racing the outer giants, animated natively in vector form.",
   },
+  {
+    key: "Cosmic PFP",
+    render: renderCosmicPFP,
+    description:
+      "A cosmic character portrait — cream moon-face, golden halo, celestial blue aura, and a swirl of rose-curve stardust; a profile picture from another galaxy.",
+  },
 ] as const;
 
 export type ArtStyle = (typeof STYLES)[number]["key"];
@@ -971,7 +1045,9 @@ export function generateArt(seed: number, styleOverride?: string, zoom = 1, twea
     style.key === "Solar System" ||
     (style.key === "Deep Space" && !!animateZoom);
   const rotation =
-    style.key === "Cosmic Tree" || animated ? 0 : rand() * 360;
+    style.key === "Cosmic Tree" || style.key === "Cosmic PFP" || animated
+      ? 0
+      : rand() * 360;
 
   const parts = svgHeader(palette, rotation);
   const traits: Trait[] = [

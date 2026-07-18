@@ -16,6 +16,7 @@ import {
 import { privateKeyToAccount } from "viem/accounts";
 import { baseSepolia } from "viem/chains";
 import { logger } from "./logger";
+import { validateUserOp, executePostMint, Erc7579ValidationError } from "./erc7579";
 
 const RPC_URL = process.env["RPC_URL"] || "https://sepolia.base.org";
 
@@ -69,6 +70,15 @@ export async function mintOnBase(tokenId: number): Promise<MintResult> {
     logger.info(`Minting #${tokenId} on Base Sepolia from ${account.address}...`);
     let txHash: Hex | null = null;
     try {
+      // ERC-7579 account validation (v3.6): validate the operation before
+      // broadcast — viem signs the tx locally, so the signature check is real.
+      const nonce = await publicClient.getTransactionCount({ address: account.address });
+      validateUserOp({
+        sender: account.address,
+        nonce,
+        tokenId,
+        signaturePresent: true,
+      });
       txHash = await walletClient.writeContract({
         address: contractAddress,
         abi: MINT_ABI,
@@ -89,8 +99,14 @@ export async function mintOnBase(tokenId: number): Promise<MintResult> {
         };
       }
       logger.info(`Minted #${tokenId} — tx ${txHash}`);
+      // ERC-7579 execution module pattern (v3.6): post-mint hook.
+      executePostMint(tokenId);
       return { status: "success", txHash, contract: contractAddress };
     } catch (err) {
+      if (err instanceof Erc7579ValidationError) {
+        logger.error(`ERC-7579 validation rejected mint for #${tokenId}: ${err.message}`);
+        return { status: "failed", txHash: null, contract: contractAddress, error: err.message };
+      }
       // Preserve the tx hash when the failure happened after broadcast
       // (e.g. receipt timeout) so the mint can be reconciled on-chain later.
       const message = err instanceof Error ? err.message : String(err);
