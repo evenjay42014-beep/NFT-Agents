@@ -23,7 +23,12 @@ import {
   svgToDataUri,
 } from "../lib/artGenerator";
 import { evaluateArtwork } from "../lib/swarmEngine";
-import { uploadToIpfs, buildErc721Metadata } from "../lib/ipfs";
+import { uploadToIpfs, buildErc721Metadata, royaltyInfo } from "../lib/ipfs";
+
+// Human-readable royalty trait added to every newly created artwork.
+function royaltyTrait(): { traitType: string; value: string } {
+  return { traitType: "Royalty", value: `${royaltyInfo().bps / 100}%` };
+}
 import { mintOnBase, mintingConfigured } from "../lib/baseMinter";
 import { generateHyperrealPfp, hyperrealConfigured } from "../lib/replicatePfp";
 
@@ -99,7 +104,7 @@ router.post("/artworks", async (req, res): Promise<void> => {
           seed,
           svg: art.svg,
           palette: art.palette,
-          traits: art.traits,
+          traits: [...art.traits, royaltyTrait()],
           mintStatus: mintingConfigured() ? "pending" : "simulated",
         })
         .returning();
@@ -138,7 +143,7 @@ router.post("/artworks", async (req, res): Promise<void> => {
       name,
       description: art.description,
       imageIpfs,
-      traits: art.traits.map((t) => ({
+      traits: [...art.traits, royaltyTrait()].map((t) => ({
         trait_type: t.traitType,
         value: t.value,
       })),
@@ -272,6 +277,7 @@ router.post("/artworks/hyperreal", async (req, res): Promise<void> => {
           { traitType: "Format", value: "Vertical 9:16" },
         ]
       : []),
+    royaltyTrait(),
   ];
 
   // Random seed for row uniqueness (hyperreal art is not seed-derived).
