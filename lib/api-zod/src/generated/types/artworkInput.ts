@@ -33,4 +33,9 @@ export interface ArtworkInput {
      * @nullable
      */
   prompt?: string | null;
+  /**
+     * Deep Space only — render as a smoothly animated infinite zoom (eased scale loop, animated natively in the SVG). Ignored by other styles.
+     * @nullable
+     */
+  animateZoom?: boolean | null;
 }

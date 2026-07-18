@@ -75,7 +75,8 @@ export const CreateArtworkBody = zod.object({
   "glow": zod.number().min(createArtworkBodyTweaksOneGlowMin).max(createArtworkBodyTweaksOneGlowMax).nullish().describe('Diffraction spike and halo glow multiplier.'),
   "nebula": zod.number().min(createArtworkBodyTweaksOneNebulaMin).max(createArtworkBodyTweaksOneNebulaMax).nullish().describe('Nebula intensity multiplier.')
 }).describe('Multipliers (0.5-2) that fine-tune a Deep Space render before minting.'),zod.null()]).optional().describe('Fine-tuning controls for the Deep Space style. Ignored by other styles.'),
-  "prompt": zod.string().max(createArtworkBodyPromptMax).nullish().describe('Natural-language description of the desired look (Deep Space only), e.g. \"golden nebula with bright diffraction spikes\". Keywords set brightness, star density, glow, nebula intensity, and color map. Explicit tweaks override prompt-derived values.')
+  "prompt": zod.string().max(createArtworkBodyPromptMax).nullish().describe('Natural-language description of the desired look (Deep Space only), e.g. \"golden nebula with bright diffraction spikes\". Keywords set brightness, star density, glow, nebula intensity, and color map. Explicit tweaks override prompt-derived values.'),
+  "animateZoom": zod.boolean().nullish().describe('Deep Space only — render as a smoothly animated infinite zoom (eased scale loop, animated natively in the SVG). Ignored by other styles.')
 })
 
 export const CreateArtworkResponse = zod.object({
@@ -180,7 +181,8 @@ export const PreviewArtworkBody = zod.object({
   "glow": zod.number().min(previewArtworkBodyTweaksOneGlowMin).max(previewArtworkBodyTweaksOneGlowMax).nullish().describe('Diffraction spike and halo glow multiplier.'),
   "nebula": zod.number().min(previewArtworkBodyTweaksOneNebulaMin).max(previewArtworkBodyTweaksOneNebulaMax).nullish().describe('Nebula intensity multiplier.')
 }).describe('Multipliers (0.5-2) that fine-tune a Deep Space render before minting.'),zod.null()]).optional().describe('Fine-tuning controls for the Deep Space style. Ignored by other styles.'),
-  "prompt": zod.string().max(previewArtworkBodyPromptMax).nullish().describe('Natural-language description of the desired look (Deep Space only), e.g. \"golden nebula with bright diffraction spikes\". Keywords set brightness, star density, glow, nebula intensity, and color map. Explicit tweaks override prompt-derived values.')
+  "prompt": zod.string().max(previewArtworkBodyPromptMax).nullish().describe('Natural-language description of the desired look (Deep Space only), e.g. \"golden nebula with bright diffraction spikes\". Keywords set brightness, star density, glow, nebula intensity, and color map. Explicit tweaks override prompt-derived values.'),
+  "animateZoom": zod.boolean().nullish().describe('Deep Space only — render as a smoothly animated infinite zoom (eased scale loop, animated natively in the SVG). Ignored by other styles.')
 })
 
 export const PreviewArtworkResponse = zod.object({

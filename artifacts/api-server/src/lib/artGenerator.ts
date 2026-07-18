@@ -647,7 +647,7 @@ function tweakValue(v: number | null | undefined): number {
   return Math.min(2, Math.max(0.5, v ?? 1));
 }
 
-function renderDeepSpace(rand: Rand, palette: Palette, parts: string[], traits: Trait[], zoom = 1, tweaks?: DeepSpaceTweaks, prompt?: string | null) {
+function renderDeepSpace(rand: Rand, palette: Palette, parts: string[], traits: Trait[], zoom = 1, tweaks?: DeepSpaceTweaks, prompt?: string | null, animateZoom = false) {
   const z = Math.min(5, Math.max(1, zoom));
   // Prompt-derived parameters form the base; explicit slider tweaks override.
   const fromPrompt: ParsedPrompt = prompt?.trim()
@@ -661,6 +661,16 @@ function renderDeepSpace(rand: Rand, palette: Palette, parts: string[], traits: 
   const maxR = SIZE * 0.5;
   const cosmic = COLOR_MAPS[fromPrompt.colorMap];
   const nebColors = ["#aaccff", "#ffddaa", "#eeddff"];
+
+  // v3.0 — buttery-smooth infinite zoom: the scene scales around its center
+  // with smoothstep-style spline easing, diving in and pulling back forever.
+  if (animateZoom) {
+    parts.push(
+      `<g transform="translate(${CENTER} ${CENTER})">` +
+        `<g><animateTransform attributeName="transform" type="scale" values="1;7;1" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.42 0 0.58 1;0.42 0 0.58 1" dur="18s" repeatCount="indefinite"/>` +
+        `<g transform="translate(${-CENTER} ${-CENTER})">`,
+    );
+  }
 
   // Deep-space background wash
   parts.push(
@@ -731,7 +741,9 @@ function renderDeepSpace(rand: Rand, palette: Palette, parts: string[], traits: 
     `<circle cx="${CENTER}" cy="${CENTER}" r="${(coreR * 0.55).toFixed(1)}" fill="${cosmic[5]}" opacity="${op(0.9)}" filter="url(#glow)"/>`,
   );
 
-  // Subtle film grain
+  if (animateZoom) parts.push("</g></g></g>");
+
+  // Subtle film grain (outside the zoom group — stays fixed like a lens)
   parts.push(
     `<filter id="dsgrain"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>`,
     `<rect width="${SIZE}" height="${SIZE}" filter="url(#dsgrain)" opacity="0.06"/>`,
@@ -747,6 +759,7 @@ function renderDeepSpace(rand: Rand, palette: Palette, parts: string[], traits: 
       ? [{ traitType: "Color Map", value: fromPrompt.colorMap === "magma" ? "Magma (Warm Gold)" : "Plasma (Cool Blue)" }]
       : []),
     ...(prompt?.trim() ? [{ traitType: "Prompt", value: prompt.trim().slice(0, 64) }] : []),
+    ...(animateZoom ? [{ traitType: "Motion", value: "Infinite Zoom" }] : []),
     { traitType: "Nebulae", value: String(nebulae) },
     { traitType: "Dust Filaments", value: String(filaments) },
     { traitType: "Bright Stars", value: String(brightStars) },
@@ -811,7 +824,7 @@ const STYLES = [
 export type ArtStyle = (typeof STYLES)[number]["key"];
 export const ART_STYLES = STYLES.map((s) => s.key);
 
-export function generateArt(seed: number, styleOverride?: string, zoom = 1, tweaks?: DeepSpaceTweaks, prompt?: string | null): GeneratedArt {
+export function generateArt(seed: number, styleOverride?: string, zoom = 1, tweaks?: DeepSpaceTweaks, prompt?: string | null, animateZoom?: boolean | null): GeneratedArt {
   const rand = mulberry32(seed);
   // Warm up the PRNG — mulberry32's first outputs correlate with small seeds,
   // which would bias palette/style selection.
@@ -824,7 +837,9 @@ export function generateArt(seed: number, styleOverride?: string, zoom = 1, twea
   const style = styleOverride
     ? (STYLES.find((s) => s.key === styleOverride) ?? seedStyle)
     : seedStyle;
-  const animated = style.key === "Animated Spiral";
+  const animated =
+    style.key === "Animated Spiral" ||
+    (style.key === "Deep Space" && !!animateZoom);
   const rotation =
     style.key === "Cosmic Tree" || animated ? 0 : rand() * 360;
 
@@ -842,7 +857,7 @@ export function generateArt(seed: number, styleOverride?: string, zoom = 1, twea
   } else if (style.key === "Angelic Universe") {
     renderAngelicUniverse(rand, palette, parts, traits, zoom);
   } else if (style.key === "Deep Space") {
-    renderDeepSpace(rand, palette, parts, traits, zoom, tweaks, prompt);
+    renderDeepSpace(rand, palette, parts, traits, zoom, tweaks, prompt, !!animateZoom);
   } else {
     style.render(rand, palette, parts, traits);
   }

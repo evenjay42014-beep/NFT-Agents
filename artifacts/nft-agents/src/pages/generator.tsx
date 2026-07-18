@@ -15,6 +15,7 @@ import { Dices, Play, Save, Loader2, Cpu, Fingerprint, Hexagon, BrainCircuit } f
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -37,6 +38,7 @@ export default function GeneratorPage() {
   const [zoom, setZoom] = useState<number>(1);
   const [tweaks, setTweaks] = useState({ brightness: 1, starDensity: 1, glow: 1, nebula: 1 });
   const [prompt, setPrompt] = useState<string>("");
+  const [animateZoom, setAnimateZoom] = useState<boolean>(false);
   const styleParam = styleChoice === "auto" ? null : styleChoice;
   const ZOOMABLE = ["Fractal Universe", "Angelic Universe", "Deep Space"];
   const zoomEnabled = ZOOMABLE.includes(styleChoice);
@@ -50,6 +52,7 @@ export default function GeneratorPage() {
   };
   const tweaksParam = tweaksEnabled ? pruneTweaks(tweaks) : null;
   const promptParam = tweaksEnabled && prompt.trim() !== "" ? prompt.trim() : null;
+  const animateZoomParam = tweaksEnabled ? animateZoom : null;
   
   // Track the seed currently being previewed
   const [activeSeed, setActiveSeed] = useState<number | null>(null);
@@ -102,7 +105,7 @@ export default function GeneratorPage() {
       return;
     }
     setActiveSeed(numericSeed);
-    previewMutation.mutate({ data: { seed: numericSeed, style: styleParam, zoom: zoomParam, tweaks: tweaksParam, prompt: promptParam } });
+    previewMutation.mutate({ data: { seed: numericSeed, style: styleParam, zoom: zoomParam, tweaks: tweaksParam, prompt: promptParam, animateZoom: animateZoomParam } });
   };
 
   // Render on mount automatically
@@ -118,7 +121,7 @@ export default function GeneratorPage() {
     const newSeed = generateRandomSeed();
     setSeedInput(newSeed.toString());
     setActiveSeed(newSeed);
-    previewMutation.mutate({ data: { seed: newSeed, style: styleParam, zoom: zoomParam, tweaks: tweaksParam, prompt: promptParam } });
+    previewMutation.mutate({ data: { seed: newSeed, style: styleParam, zoom: zoomParam, tweaks: tweaksParam, prompt: promptParam, animateZoom: animateZoomParam } });
   };
 
   const handleMint = () => {
@@ -130,7 +133,8 @@ export default function GeneratorPage() {
         style: styleParam,
         zoom: zoomParam,
         tweaks: tweaksParam,
-        prompt: promptParam
+        prompt: promptParam,
+        animateZoom: animateZoomParam
       } 
     });
   };
@@ -251,7 +255,7 @@ export default function GeneratorPage() {
                     setStyleChoice(choice);
                     // Re-render immediately so the preview always matches what will be minted
                     if (activeSeed !== null) {
-                      previewMutation.mutate({ data: { seed: activeSeed, style: choice === "auto" ? null : choice, zoom: ["Fractal Universe", "Angelic Universe", "Deep Space"].includes(choice) ? zoom : null, tweaks: choice === "Deep Space" ? pruneTweaks(tweaks) : null, prompt: choice === "Deep Space" && prompt.trim() !== "" ? prompt.trim() : null } });
+                      previewMutation.mutate({ data: { seed: activeSeed, style: choice === "auto" ? null : choice, zoom: ["Fractal Universe", "Angelic Universe", "Deep Space"].includes(choice) ? zoom : null, tweaks: choice === "Deep Space" ? pruneTweaks(tweaks) : null, prompt: choice === "Deep Space" && prompt.trim() !== "" ? prompt.trim() : null, animateZoom: choice === "Deep Space" ? animateZoom : null } });
                     }
                   }}>
                     <SelectTrigger className="font-mono bg-background/50 border-border/50">
@@ -281,7 +285,7 @@ export default function GeneratorPage() {
                         const nz = v ?? 1;
                         setZoom(nz);
                         if (activeSeed !== null) {
-                          previewMutation.mutate({ data: { seed: activeSeed, style: styleParam, zoom: nz, tweaks: tweaksParam, prompt: promptParam } });
+                          previewMutation.mutate({ data: { seed: activeSeed, style: styleParam, zoom: nz, tweaks: tweaksParam, prompt: promptParam, animateZoom: animateZoomParam } });
                         }
                       }}
                     />
@@ -299,16 +303,34 @@ export default function GeneratorPage() {
                       onChange={(e) => setPrompt(e.target.value)}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" && activeSeed !== null) {
-                          previewMutation.mutate({ data: { seed: activeSeed, style: styleParam, zoom: zoomParam, tweaks: tweaksParam, prompt: prompt.trim() || null } });
+                          previewMutation.mutate({ data: { seed: activeSeed, style: styleParam, zoom: zoomParam, tweaks: tweaksParam, prompt: prompt.trim() || null, animateZoom: animateZoomParam } });
                         }
                       }}
                       onBlur={() => {
                         if (activeSeed !== null) {
-                          previewMutation.mutate({ data: { seed: activeSeed, style: styleParam, zoom: zoomParam, tweaks: tweaksParam, prompt: prompt.trim() || null } });
+                          previewMutation.mutate({ data: { seed: activeSeed, style: styleParam, zoom: zoomParam, tweaks: tweaksParam, prompt: prompt.trim() || null, animateZoom: animateZoomParam } });
                         }
                       }}
                     />
                     <p className="font-mono text-[10px] text-muted-foreground">Words like golden, blue, dark, starry, nebula, or ethereal shape the capture. Sliders you move override the prompt.</p>
+                  </div>
+                )}
+
+                {tweaksEnabled && (
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <Label className="font-mono text-xs uppercase tracking-wider text-muted-foreground">Infinite Zoom</Label>
+                      <p className="font-mono text-[10px] text-muted-foreground">Buttery-smooth animated dive into the fractal, looping forever.</p>
+                    </div>
+                    <Switch
+                      checked={animateZoom}
+                      onCheckedChange={(checked) => {
+                        setAnimateZoom(checked);
+                        if (activeSeed !== null) {
+                          previewMutation.mutate({ data: { seed: activeSeed, style: styleParam, zoom: zoomParam, tweaks: tweaksParam, prompt: promptParam, animateZoom: checked } });
+                        }
+                      }}
+                    />
                   </div>
                 )}
 
