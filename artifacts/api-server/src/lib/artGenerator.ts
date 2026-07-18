@@ -823,6 +823,16 @@ function renderSolarSystem(rand: Rand, palette: Palette, parts: string[], traits
     `<circle cx="${CENTER}" cy="${CENTER}" r="19" fill="url(#ssSun)"/>`,
   );
 
+  // v3.3 — continuous camera zoom toward the Sun: the whole system scales
+  // around center with spline easing, diving in and pulling back so the loop
+  // is seamless (the GIF zooms one-way and cuts). Stars stay outside the
+  // zoom group for a parallax depth feel.
+  parts.push(
+    `<g transform="translate(${CENTER} ${CENTER})">` +
+      `<g><animateTransform attributeName="transform" type="scale" values="1;5;1" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.42 0 0.58 1;0.42 0 0.58 1" dur="24s" repeatCount="indefinite"/>` +
+      `<g transform="translate(${-CENTER} ${-CENTER})">`,
+  );
+
   // Orbit paths
   for (const [, dist] of PLANETS) {
     parts.push(`<circle cx="${CENTER}" cy="${CENTER}" r="${(dist * SCALE).toFixed(1)}" fill="none" stroke="#555555" stroke-width="0.8" opacity="0.3"/>`);
@@ -870,11 +880,12 @@ function renderSolarSystem(rand: Rand, palette: Palette, parts: string[], traits
     parts.push(`</g></g></g>`);
   }
   parts.push(`</g>`);
+  parts.push(`</g></g></g>`); // close zoom wrapper
 
   traits.push(
     { traitType: "Bodies", value: "Sun + 9 Planets (incl. Pluto)" },
     { traitType: "Orbital Mechanics", value: "Kepler's Third Law" },
-    { traitType: "Motion", value: "Helical Drift" },
+    { traitType: "Motion", value: "Helical Zoom" },
     { traitType: "Star Count", value: String(starCount) },
   );
 }
