@@ -161,7 +161,7 @@ export default function ArtworkDetailPage() {
                 className="font-mono text-xs uppercase tracking-widest"
               >
                 <ShoppingCart className="w-3 h-3 mr-2" />
-                {checkoutMutation.isPending ? "Opening checkout..." : confirmMutation.isPending ? "Verifying..." : "Buy — $9.99"}
+                {checkoutMutation.isPending ? "Opening checkout..." : confirmMutation.isPending ? "Verifying..." : "Buy — $2"}
               </Button>
             )}
           <AlertDialog>
