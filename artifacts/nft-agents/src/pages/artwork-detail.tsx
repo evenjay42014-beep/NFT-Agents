@@ -3,6 +3,8 @@ import {
   useGetArtworkMetadata, 
   useGetArtworkEvaluation,
   useDeleteArtwork, 
+  useCreateArtworkCheckout,
+  useConfirmArtworkPurchase,
   getListArtworksQueryKey, 
   getGetStatsSummaryQueryKey, 
   getGetArtworkQueryKey, 
@@ -12,8 +14,8 @@ import {
   getGetSwarmStateQueryKey
 } from "@workspace/api-client-react";
 import { useParams, Link, useLocation } from "wouter";
-import { ArrowLeft, Copy, Check, Trash2, Code2, Tag, Box, Fingerprint, BrainCircuit, Activity, LineChart, Coins } from "lucide-react";
-import { useState, useCallback } from "react";
+import { ArrowLeft, Copy, Check, Trash2, Code2, Tag, Box, Fingerprint, BrainCircuit, Activity, LineChart, Coins, ShoppingCart } from "lucide-react";
+import { useState, useCallback, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -72,6 +74,43 @@ export default function ArtworkDetailPage() {
     }
   });
 
+  const checkoutMutation = useCreateArtworkCheckout({
+    mutation: {
+      onSuccess: (session) => {
+        // Remember the session so we can verify payment when the buyer returns.
+        localStorage.setItem(`whop-checkout-${artworkId}`, session.checkoutConfigId);
+        window.location.href = session.checkoutUrl;
+      },
+      onError: (err) => {
+        const detail = (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
+        toast.error(detail ?? "Could not start checkout");
+      },
+    },
+  });
+
+  const confirmMutation = useConfirmArtworkPurchase({
+    mutation: {
+      onSuccess: (result) => {
+        if (result.status === "sold") {
+          localStorage.removeItem(`whop-checkout-${artworkId}`);
+          toast.success("Purchase confirmed — this artwork is now yours");
+          queryClient.invalidateQueries({ queryKey: getGetArtworkQueryKey(artworkId) });
+          queryClient.invalidateQueries({ queryKey: getListArtworksQueryKey() });
+        }
+      },
+    },
+  });
+
+  // On return from Whop checkout, verify the payment server-side.
+  useEffect(() => {
+    if (!artworkId || !artwork || artwork.soldAt) return;
+    const pending = localStorage.getItem(`whop-checkout-${artworkId}`);
+    if (pending) {
+      confirmMutation.mutate({ id: artworkId, data: { checkoutConfigId: pending } });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [artworkId, artwork?.soldAt]);
+
   const handleCopyMetadata = useCallback(() => {
     if (!metadata) return;
     navigator.clipboard.writeText(JSON.stringify(metadata, null, 2));
@@ -108,6 +147,23 @@ export default function ArtworkDetailPage() {
         </Button>
 
         {artwork && (
+          <div className="flex items-center gap-2">
+            {artwork.soldAt ? (
+              <Badge variant="outline" className="font-mono text-xs text-primary border-primary bg-primary/10 px-3 py-1.5">
+                <ShoppingCart className="w-3 h-3 mr-2" />
+                Sold
+              </Badge>
+            ) : (
+              <Button
+                size="sm"
+                onClick={() => checkoutMutation.mutate({ id: artworkId })}
+                disabled={checkoutMutation.isPending || confirmMutation.isPending}
+                className="font-mono text-xs uppercase tracking-widest"
+              >
+                <ShoppingCart className="w-3 h-3 mr-2" />
+                {checkoutMutation.isPending ? "Opening checkout..." : confirmMutation.isPending ? "Verifying..." : "Buy — $9.99"}
+              </Button>
+            )}
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive hover:bg-destructive/10 font-mono text-xs">
@@ -134,6 +190,7 @@ export default function ArtworkDetailPage() {
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
+          </div>
         )}
       </div>
 

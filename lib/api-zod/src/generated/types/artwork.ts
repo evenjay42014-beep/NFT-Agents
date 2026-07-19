@@ -47,4 +47,9 @@ export interface Artwork {
      */
   basescanUrl: string | null;
   createdAt: string;
+  /**
+     * When the artwork was purchased via Whop checkout; null while still available
+     * @nullable
+     */
+  soldAt: string | null;
 }

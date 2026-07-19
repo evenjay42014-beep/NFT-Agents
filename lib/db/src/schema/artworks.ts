@@ -25,6 +25,8 @@ export const artworksTable = pgTable("artworks", {
   mintStatus: text("mint_status").notNull().default("simulated"),
   mintTxHash: text("mint_tx_hash"),
   mintContract: text("mint_contract"),
+  soldAt: timestamp("sold_at"),
+  salePaymentId: text("sale_payment_id").unique(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

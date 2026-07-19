@@ -23,6 +23,8 @@ import type {
   Artwork,
   ArtworkInput,
   ArtworkPreview,
+  CheckoutSession,
+  ConfirmPurchaseInput,
   ErrorResponse,
   Evaluation,
   HealthStatus,
@@ -30,6 +32,7 @@ import type {
   ListArtworksParams,
   NftMetadata,
   PreviewInput,
+  PurchaseStatus,
   StatsSummary,
   SwarmState
 } from './api.schemas';
@@ -440,6 +443,149 @@ export const useDeleteArtwork = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getDeleteArtworkMutationOptions(options));
+    }
+
+export const getCreateArtworkCheckoutUrl = (id: number,) => {
+
+
+
+
+  return `/api/artworks/${id}/checkout`
+}
+
+/**
+ * @summary Create a Whop hosted-checkout session for buying an artwork
+ */
+export const createArtworkCheckout = async (id: number, options?: RequestInit): Promise<CheckoutSession> => {
+
+  return customFetch<CheckoutSession>(getCreateArtworkCheckoutUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCreateArtworkCheckoutMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createArtworkCheckout>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createArtworkCheckout>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['createArtworkCheckout'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createArtworkCheckout>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  createArtworkCheckout(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateArtworkCheckoutMutationResult = NonNullable<Awaited<ReturnType<typeof createArtworkCheckout>>>
+
+    export type CreateArtworkCheckoutMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Create a Whop hosted-checkout session for buying an artwork
+ */
+export const useCreateArtworkCheckout = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createArtworkCheckout>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createArtworkCheckout>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getCreateArtworkCheckoutMutationOptions(options));
+    }
+
+export const getConfirmArtworkPurchaseUrl = (id: number,) => {
+
+
+
+
+  return `/api/artworks/${id}/confirm-purchase`
+}
+
+/**
+ * @summary Verify a Whop payment for a checkout session and mark the artwork sold
+ */
+export const confirmArtworkPurchase = async (id: number,
+    confirmPurchaseInput: ConfirmPurchaseInput, options?: RequestInit): Promise<PurchaseStatus> => {
+
+  return customFetch<PurchaseStatus>(getConfirmArtworkPurchaseUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(confirmPurchaseInput)
+  }
+);}
+
+
+
+
+
+export const getConfirmArtworkPurchaseMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmArtworkPurchase>>, TError,{id: number;data: BodyType<ConfirmPurchaseInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmArtworkPurchase>>, TError,{id: number;data: BodyType<ConfirmPurchaseInput>}, TContext> => {
+
+const mutationKey = ['confirmArtworkPurchase'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmArtworkPurchase>>, {id: number;data: BodyType<ConfirmPurchaseInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  confirmArtworkPurchase(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmArtworkPurchaseMutationResult = NonNullable<Awaited<ReturnType<typeof confirmArtworkPurchase>>>
+    export type ConfirmArtworkPurchaseMutationBody = BodyType<ConfirmPurchaseInput>
+    export type ConfirmArtworkPurchaseMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Verify a Whop payment for a checkout session and mark the artwork sold
+ */
+export const useConfirmArtworkPurchase = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmArtworkPurchase>>, TError,{id: number;data: BodyType<ConfirmPurchaseInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof confirmArtworkPurchase>>,
+        TError,
+        {id: number;data: BodyType<ConfirmPurchaseInput>},
+        TContext
+      > => {
+      return useMutation(getConfirmArtworkPurchaseMutationOptions(options));
     }
 
 export const getGetArtworkMetadataUrl = (id: number,) => {

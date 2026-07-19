@@ -70,6 +70,39 @@ export interface Artwork {
      */
   basescanUrl: string | null;
   createdAt: string;
+  /**
+     * When the artwork was purchased via Whop checkout; null while still available
+     * @nullable
+     */
+  soldAt: string | null;
+}
+
+export interface CheckoutSession {
+  /** Whop hosted checkout URL to redirect the buyer to */
+  checkoutUrl: string;
+  /** Whop checkout configuration id (ch_...) used later to verify the payment */
+  checkoutConfigId: string;
+}
+
+export interface ConfirmPurchaseInput {
+  /** The checkout configuration id returned by createArtworkCheckout */
+  checkoutConfigId: string;
+}
+
+/**
+ * "sold" when a successful payment was verified with Whop; "pending" when no completed payment exists yet
+ */
+export type PurchaseStatusStatus = typeof PurchaseStatusStatus[keyof typeof PurchaseStatusStatus];
+
+
+export const PurchaseStatusStatus = {
+  sold: 'sold',
+  pending: 'pending',
+} as const;
+
+export interface PurchaseStatus {
+  /** "sold" when a successful payment was verified with Whop; "pending" when no completed payment exists yet */
+  status: PurchaseStatusStatus;
 }
 
 export type ArtStyle = typeof ArtStyle[keyof typeof ArtStyle];

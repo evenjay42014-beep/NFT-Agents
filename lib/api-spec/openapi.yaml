@@ -122,6 +122,78 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /artworks/{id}/checkout:
+    post:
+      operationId: createArtworkCheckout
+      tags: [artworks]
+      summary: Create a Whop hosted-checkout session for buying an artwork
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Checkout session created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckoutSession"
+        "404":
+          description: Artwork not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Artwork already sold
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Payments not configured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /artworks/{id}/confirm-purchase:
+    post:
+      operationId: confirmArtworkPurchase
+      tags: [artworks]
+      summary: Verify a Whop payment for a checkout session and mark the artwork sold
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConfirmPurchaseInput"
+      responses:
+        "200":
+          description: Purchase state after verification
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PurchaseStatus"
+        "404":
+          description: Artwork not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Payments not configured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /artworks/{id}/metadata:
     get:
       operationId: getArtworkMetadata
@@ -293,7 +365,7 @@ components:
           type: string
     Artwork:
       type: object
-      required: [id, tokenId, name, description, seed, svg, palette, traits, imageIpfs, metadataIpfs, mintStatus, mintTxHash, mintContract, basescanUrl, createdAt]
+      required: [id, tokenId, name, description, seed, svg, palette, traits, imageIpfs, metadataIpfs, mintStatus, mintTxHash, mintContract, basescanUrl, createdAt, soldAt]
       properties:
         id:
           type: integer
@@ -336,6 +408,34 @@ components:
           description: BaseScan (Sepolia) explorer link for the mint transaction, when one exists
         createdAt:
           type: string
+        soldAt:
+          type: ["string", "null"]
+          description: When the artwork was purchased via Whop checkout; null while still available
+    CheckoutSession:
+      type: object
+      required: [checkoutUrl, checkoutConfigId]
+      properties:
+        checkoutUrl:
+          type: string
+          description: Whop hosted checkout URL to redirect the buyer to
+        checkoutConfigId:
+          type: string
+          description: Whop checkout configuration id (ch_...) used later to verify the payment
+    ConfirmPurchaseInput:
+      type: object
+      required: [checkoutConfigId]
+      properties:
+        checkoutConfigId:
+          type: string
+          description: The checkout configuration id returned by createArtworkCheckout
+    PurchaseStatus:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [sold, pending]
+          description: '"sold" when a successful payment was verified with Whop; "pending" when no completed payment exists yet'
     ArtStyle:
       type: string
       enum: ["Golden Fractal", "Fractal Universe", "Cosmic Tree", "Julia Orbit", "Neural Galaxy", "Animated Spiral", "Angelic Universe", "Deep Space", "Solar System", "Cosmic PFP", "Realistic PFP"]

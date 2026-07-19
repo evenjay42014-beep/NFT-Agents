@@ -2,3 +2,4 @@
 - [Pinata API key scope](pinata-api-scope.md) — user's key 401s on the v3 files API; use legacy pinFileToIPFS for IPFS uploads.
 - [SVG id namespacing](svg-id-namespacing.md) — artwork SVGs render inline together; generateArt must keep suffixing all ids/url(#) refs per artwork or gradients bleed between pieces.
 - [On-chain mint flow ordering](onchain-mint-flow.md) — reserve tokenId atomically first, commit mint outcome before swarm evaluation; never mint before reservation.
+- [Whop integration quirks](whop-integration.md) — connection API filter broken (fetch unfiltered), https-only redirect_url, bind checkout sessions to entities + unique payment ids or purchases are replayable.

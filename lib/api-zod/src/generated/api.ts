@@ -42,7 +42,8 @@ export const ListArtworksResponseItem = zod.object({
   "mintTxHash": zod.string().nullable().describe('Base Sepolia transaction hash when the mint went on-chain'),
   "mintContract": zod.string().nullable().describe('NFT contract address the token was minted on'),
   "basescanUrl": zod.string().nullable().describe('BaseScan (Sepolia) explorer link for the mint transaction, when one exists'),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "soldAt": zod.string().nullable().describe('When the artwork was purchased via Whop checkout; null while still available')
 })
 export const ListArtworksResponse = zod.array(ListArtworksResponseItem)
 
@@ -101,7 +102,8 @@ export const CreateArtworkResponse = zod.object({
   "mintTxHash": zod.string().nullable().describe('Base Sepolia transaction hash when the mint went on-chain'),
   "mintContract": zod.string().nullable().describe('NFT contract address the token was minted on'),
   "basescanUrl": zod.string().nullable().describe('BaseScan (Sepolia) explorer link for the mint transaction, when one exists'),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "soldAt": zod.string().nullable().describe('When the artwork was purchased via Whop checkout; null while still available')
 })
 
 
@@ -130,7 +132,8 @@ export const GetArtworkResponse = zod.object({
   "mintTxHash": zod.string().nullable().describe('Base Sepolia transaction hash when the mint went on-chain'),
   "mintContract": zod.string().nullable().describe('NFT contract address the token was minted on'),
   "basescanUrl": zod.string().nullable().describe('BaseScan (Sepolia) explorer link for the mint transaction, when one exists'),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "soldAt": zod.string().nullable().describe('When the artwork was purchased via Whop checkout; null while still available')
 })
 
 
@@ -142,6 +145,35 @@ export const DeleteArtworkParams = zod.object({
 })
 
 export const DeleteArtworkResponse = zod.void()
+
+
+/**
+ * @summary Create a Whop hosted-checkout session for buying an artwork
+ */
+export const CreateArtworkCheckoutParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const CreateArtworkCheckoutResponse = zod.object({
+  "checkoutUrl": zod.string().describe('Whop hosted checkout URL to redirect the buyer to'),
+  "checkoutConfigId": zod.string().describe('Whop checkout configuration id (ch_...) used later to verify the payment')
+})
+
+
+/**
+ * @summary Verify a Whop payment for a checkout session and mark the artwork sold
+ */
+export const ConfirmArtworkPurchaseParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const ConfirmArtworkPurchaseBody = zod.object({
+  "checkoutConfigId": zod.string().describe('The checkout configuration id returned by createArtworkCheckout')
+})
+
+export const ConfirmArtworkPurchaseResponse = zod.object({
+  "status": zod.enum(['sold', 'pending']).describe('\"sold\" when a successful payment was verified with Whop; \"pending\" when no completed payment exists yet')
+})
 
 
 /**
@@ -198,7 +230,8 @@ export const CreateHyperrealArtworkResponse = zod.object({
   "mintTxHash": zod.string().nullable().describe('Base Sepolia transaction hash when the mint went on-chain'),
   "mintContract": zod.string().nullable().describe('NFT contract address the token was minted on'),
   "basescanUrl": zod.string().nullable().describe('BaseScan (Sepolia) explorer link for the mint transaction, when one exists'),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "soldAt": zod.string().nullable().describe('When the artwork was purchased via Whop checkout; null while still available')
 })
 
 

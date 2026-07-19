@@ -16,7 +16,13 @@ import {
   CreateHyperrealArtworkBody,
   CreateHyperrealArtworkResponse,
   GetStatsSummaryResponse,
+  CreateArtworkCheckoutParams,
+  CreateArtworkCheckoutResponse,
+  ConfirmArtworkPurchaseParams,
+  ConfirmArtworkPurchaseBody,
+  ConfirmArtworkPurchaseResponse,
 } from "@workspace/api-zod";
+import { getWhopClient, whopConfigured } from "../lib/whopClient";
 import {
   generateArt,
   artworkName,
@@ -34,10 +40,11 @@ import { generateHyperrealPfp, hyperrealConfigured } from "../lib/replicatePfp";
 
 const router: IRouter = Router();
 
-function toApi<T extends { createdAt: Date; mintTxHash?: string | null }>(row: T) {
+function toApi<T extends { createdAt: Date; soldAt?: Date | null; mintTxHash?: string | null }>(row: T) {
   return {
     ...row,
     createdAt: row.createdAt.toISOString(),
+    soldAt: row.soldAt ? row.soldAt.toISOString() : null,
     // BaseScan explorer link (v3.6) — derived, never stored
     basescanUrl: row.mintTxHash ? `https://sepolia.basescan.org/tx/${row.mintTxHash}` : null,
   };
@@ -413,6 +420,127 @@ router.delete("/artworks/:id", async (req, res): Promise<void> => {
   }
 
   res.sendStatus(204);
+});
+
+// v3.7 — Buy with Whop: create a hosted-checkout session for one artwork.
+router.post("/artworks/:id/checkout", async (req, res): Promise<void> => {
+  const params = CreateArtworkCheckoutParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  if (!whopConfigured()) {
+    res.status(503).json({ error: "Payments are not configured (missing Whop plan)" });
+    return;
+  }
+  const [row] = await db
+    .select()
+    .from(artworksTable)
+    .where(eq(artworksTable.id, params.data.id));
+  if (!row) {
+    res.status(404).json({ error: "Artwork not found" });
+    return;
+  }
+  if (row.soldAt) {
+    res.status(409).json({ error: "This artwork has already been sold" });
+    return;
+  }
+
+  try {
+    const client = await getWhopClient();
+    const config = await client.checkoutConfigurations.create({
+      plan_id: process.env.WHOP_PLAN_ID!,
+      mode: "payment",
+      metadata: { artworkId: row.id, tokenId: row.tokenId, name: row.name },
+      // Send the buyer back to the artwork page they started from after paying.
+      // Whop requires https URLs, so skip plain-http referers (e.g. local curl).
+      redirect_url: req.get("referer")?.startsWith("https://") ? req.get("referer") : null,
+    });
+    res.json(
+      CreateArtworkCheckoutResponse.parse({
+        checkoutUrl: config.purchase_url.startsWith("http")
+          ? config.purchase_url
+          : `https://whop.com${config.purchase_url}`,
+        checkoutConfigId: config.id,
+      }),
+    );
+  } catch (err) {
+    res.status(502).json({
+      error: `Could not create checkout: ${err instanceof Error ? err.message : String(err)}`,
+    });
+  }
+});
+
+// Verify with Whop (source of truth) that the checkout session was paid, then
+// mark the artwork sold. Never trusts client-side redirect state alone.
+router.post("/artworks/:id/confirm-purchase", async (req, res): Promise<void> => {
+  const params = ConfirmArtworkPurchaseParams.safeParse(req.params);
+  const body = ConfirmArtworkPurchaseBody.safeParse(req.body);
+  if (!params.success || !body.success) {
+    res.status(400).json({ error: (params.success ? body : params).error?.message ?? "Invalid request" });
+    return;
+  }
+  if (!whopConfigured()) {
+    res.status(503).json({ error: "Payments are not configured (missing Whop plan)" });
+    return;
+  }
+  const [row] = await db
+    .select()
+    .from(artworksTable)
+    .where(eq(artworksTable.id, params.data.id));
+  if (!row) {
+    res.status(404).json({ error: "Artwork not found" });
+    return;
+  }
+  if (row.soldAt) {
+    res.json(ConfirmArtworkPurchaseResponse.parse({ status: "sold" }));
+    return;
+  }
+
+  try {
+    const client = await getWhopClient();
+
+    // Bind the checkout session to this exact artwork: the session's metadata
+    // was written server-side at creation time and cannot be forged by clients.
+    const config = await client.checkoutConfigurations.retrieve(body.data.checkoutConfigId);
+    const meta = (config.metadata ?? {}) as { artworkId?: unknown };
+    if (Number(meta.artworkId) !== row.id) {
+      res.status(400).json({ error: "Checkout session does not belong to this artwork" });
+      return;
+    }
+
+    const payments = await client.payments.list({
+      company_id: process.env.WHOP_COMPANY_ID,
+      checkout_configuration_ids: [body.data.checkoutConfigId],
+      first: 10,
+    });
+    const paid = payments.data?.find(
+      (p) => p.status === "paid" || p.substatus === "succeeded",
+    );
+    if (!paid) {
+      res.json(ConfirmArtworkPurchaseResponse.parse({ status: "pending" }));
+      return;
+    }
+    // sale_payment_id has a DB unique index, so a payment consumed by another
+    // artwork can never be replayed here — the update fails with 23505.
+    try {
+      await db
+        .update(artworksTable)
+        .set({ soldAt: new Date(), salePaymentId: paid.id })
+        .where(eq(artworksTable.id, row.id));
+    } catch (updateErr) {
+      if ((updateErr as { code?: string }).code === "23505") {
+        res.status(409).json({ error: "This payment has already been used for another artwork" });
+        return;
+      }
+      throw updateErr;
+    }
+    res.json(ConfirmArtworkPurchaseResponse.parse({ status: "sold" }));
+  } catch (err) {
+    res.status(502).json({
+      error: `Could not verify payment: ${err instanceof Error ? err.message : String(err)}`,
+    });
+  }
 });
 
 router.get("/artworks/:id/metadata", async (req, res): Promise<void> => {
