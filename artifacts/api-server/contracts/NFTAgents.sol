@@ -68,6 +68,7 @@ contract NFTAgents {
 
     function approve(address to, uint256 tokenId) external {
         address tokenOwner = ownerOf(tokenId);
+        require(to != tokenOwner, "approval to current owner");
         require(
             msg.sender == tokenOwner || _operatorApprovals[tokenOwner][msg.sender],
             "not authorized"
@@ -82,6 +83,7 @@ contract NFTAgents {
     }
 
     function setApprovalForAll(address operator, bool approved) external {
+        require(operator != msg.sender, "approve to caller");
         _operatorApprovals[msg.sender][operator] = approved;
         emit ApprovalForAll(msg.sender, operator, approved);
     }

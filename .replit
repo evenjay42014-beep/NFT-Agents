@@ -27,3 +27,4 @@ channel = "stable-25_05"
 [userenv.shared]
 WHOP_COMPANY_ID = "biz_G9qGIUoz1cnV9c"
 WHOP_PLAN_ID = "plan_sd6OBGjQNHgAA"
+CONTRACT_ADDRESS = "0xd968c1e9b9a6a4ad0a4777ff6ed06837749b43fe"
